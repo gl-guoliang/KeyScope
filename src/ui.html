@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>KeyScope · 快捷键检测</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" style="stroke: none">
+          <defs>
+            <linearGradient id="ks" x2="0" y2="1">
+              <stop stop-color="#54b9ff" />
+              <stop offset="1" stop-color="#0066ec" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="10" fill="url(#ks)" />
+          <path fill="#fff" d="M8 9h6v18H8zm8 8 6-8h7l-7 9 7 9h-7l-6-8z" /></svg
+        >KeyScope <span class="version">vAPP_VERSION</span>
+      </div>
+      <nav>
+        <span class="local" id="local">本机运行</span
+        ><button id="mcp">
+          <svg viewBox="0 0 24 24"><path d="m9 5-7 7 7 7m6-14 7 7-7 7" /></svg
+          >接入 MCP
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="row title">
+      <h1>快捷键检测</h1>
+      <nav>
+        <button id="jump">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="4" width="20" height="16" rx="4" />
+            <path d="M6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M9 16h6" /></svg
+          >快捷键清单</button
+        ><button class="link" id="help">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01" /></svg
+          >检测说明
+        </button>
+      </nav>
+    </div>
+    <div class="hero">
+      <section class="pad">
+        <div class="label">
+          <svg viewBox="0 0 24 24">
+            <rect x="1" y="5" width="22" height="14" rx="3" />
+            <path
+              d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"
+            /></svg
+          ><span id="recordStatus" role="status"
+            >点击输入框或键帽，直接按组合键</span
+          >
+        </div>
+        <div class="keys" id="caps" aria-hidden="true"></div>
+        <form class="inputrow" id="form">
+          <input
+            id="combo"
+            readonly
+            aria-describedby="recordStatus"
+            value="Ctrl+Shift+A"
+            aria-label="快捷键"
+            autocomplete="off"
+            maxlength="60"
+            spellcheck="false"
+          /><button type="button" id="manual">手动输入</button
+          ><button class="accent">
+            检测
+            <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+          </button>
+        </form>
+      </section>
+      <section class="result" aria-live="polite">
+        <div class="row">
+          <div class="signal" id="state">检测中</div>
+          <button hidden id="inspect">查看配置</button>
+        </div>
+        <div class="desc" id="desc"></div>
+        <div class="alts">
+          <div class="label">推荐组合</div>
+          <div class="chips" id="alts"></div>
+        </div>
+      </section>
+    </div>
+    <section class="board panel" aria-label="快捷键占用图">
+      <div class="keyboard">
+        <div class="row boardhead">
+          <h2>快捷键占用图</h2>
+          <div role="group" id="mods" aria-label="选择修饰键"></div>
+        </div>
+        <div id="grid" aria-live="off"></div>
+        <div class="row note">
+          <span><i class="blue"></i> 已有配置</span
+          ><span id="mapnote">点击键帽查看检测结果</span>
+        </div>
+      </div>
+      <aside>
+        <div class="row">
+          <strong id="layer"></strong><span class="small">48 键</span>
+        </div>
+        <div id="meter"></div>
+        <div id="legend"></div>
+        <button id="again">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 5v6h-6m6 0a8 8 0 1 0-1 6" /></svg
+          >重新检测并对比
+        </button>
+        <div id="change" role="status">
+          退出疑似占用的应用，再检测一次，查看哪些键恢复可用。
+        </div>
+      </aside>
+    </section>
+    <div class="row section" id="inventory">
+      <div class="row">
+        <h2>快捷键清单</h2>
+        <span class="small" id="status"></span>
+      </div>
+      <nav>
+        <button class="link" id="save">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+          >导出</button
+        ><button class="link" id="refresh">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 5v6h-6m6 0a8 8 0 1 0-1 6" /></svg
+          >重新扫描
+        </button>
+      </nav>
+    </div>
+    <div class="panel">
+      <div class="row filters">
+        <div class="seg" id="seg"></div>
+        <div class="tools">
+          <label class="search"
+            ><svg viewBox="0 0 24 24">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m16 16 5 5" /></svg
+            ><input
+              type="search"
+              id="query"
+              placeholder="搜索快捷键、应用或操作"
+              aria-label="搜索" /></label
+          ><select id="app" aria-label="按应用筛选"></select>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 28%">快捷键</th>
+              <th style="width: 18%">来源应用</th>
+              <th style="width: 31%">操作</th>
+              <th style="width: 14%">作用域</th>
+              <th style="width: 9%"></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row bottom">
+        <span class="small" id="count"></span>
+        <nav>
+          <button id="prev">上一页</button><span id="page" class="small"></span
+          ><button id="next">下一页</button>
+        </nav>
+      </div>
+    </div>
+    <footer id="foot"></footer>
+  </main>
+  <dialog id="modal">
+    <div class="row">
+      <h2 id="caption"></h2>
+      <button class="link" id="close">关闭 ×</button>
+    </div>
+    <div id="inside"></div>
+  </dialog>
+  <div id="notice" role="status"></div>
+  <script src="keyboard.js"></script>
+  <script src="app.js"></script>
+</html>
