@@ -1,6 +1,6 @@
 # Third-party notices
 
-The Windows GNU archive ships Microsoft WebView2Loader.dll (1.0.2592.51). See WebView2-LICENSE.txt and WebView2-NOTICE.txt. The WebView2 Runtime is not bundled.
+MSVC builds link the WebView2 loader statically. GNU builds ship Microsoft WebView2Loader.dll (1.0.2592.51). See WebView2-LICENSE.txt and WebView2-NOTICE.txt. The WebView2 Runtime is not bundled.
 
 ## itoa-1.0.19 (LICENSE-MIT)
 
@@ -545,7 +545,7 @@ MIT License
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 
-## windows_x86_64_gnu-0.52.6 (license-mit)
+## windows_x86_64_gnu, windows_i686_gnu, windows_i686_msvc, windows_x86_64_msvc 0.52.6 (license-mit)
 
 MIT License
 

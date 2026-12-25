@@ -1,0 +1,15 @@
+name: Feature request / 功能建议
+description: Describe a use case and proposed improvement / 描述使用场景和改进建议
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do? / 你想完成什么操作？
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: How could KeyScope help? / 希望 KeyScope 如何改进？
+    validations:
+      required: true

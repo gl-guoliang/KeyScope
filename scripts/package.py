@@ -1,13 +1,29 @@
-"""Package a Windows x64 build. Python 3.11+ and an empty destination required."""
+"""Package an x86 or x64 Windows build into a new directory with Python 3.11+."""
 
 import argparse
 import ctypes as ct
-from ctypes import wintypes as win
-from pathlib import Path
 import shutil
 import struct
+from ctypes import wintypes as win
+from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+
+
+def architecture(path):
+    with path.open("rb") as binary:
+        if binary.read(2) != b"MZ":
+            raise ValueError(f"Invalid Windows executable {path}")
+        binary.seek(0x3C)
+        offset = int.from_bytes(binary.read(4), "little")
+        binary.seek(offset)
+        if binary.read(4) != b"PE\0\0":
+            raise ValueError(f"Missing PE header in {path}")
+        machine = int.from_bytes(binary.read(2), "little")
+    arch = {0x14C: "x86", 0x8664: "x64"}.get(machine)
+    if not arch:
+        raise ValueError(f"Unsupported machine {machine:#x} in {path}")
+    return arch
 
 
 def embed_icon(exe):
@@ -54,17 +70,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--arch", choices=["x86", "x64"])
     args = parser.parse_args()
+    source = args.build / "keyscope.exe"
+    arch = architecture(source)
+    if args.arch and arch != args.arch:
+        parser.error(f"Expected {args.arch}, found {arch}")
+    dll = args.build / "WebView2Loader.dll"
+    if dll.exists() and architecture(dll) != arch:
+        parser.error(f"WebView2Loader.dll must match the {arch} executable")
+    if not dll.exists() and b"webview2loader.dll\0" in source.read_bytes().lower():
+        parser.error(f"Place the {arch} WebView2Loader.dll alongside the GNU build")
     dest = args.destination
     dest.mkdir(parents=True)
     exe = dest / "KeyScope.exe"
-    shutil.copyfile(args.build / "keyscope.exe", exe)
+    shutil.copyfile(source, exe)
     embed_icon(exe)
-    dll = args.build / "WebView2Loader.dll"
     if dll.exists():
         shutil.copyfile(dll, dest / dll.name)
-    elif b"webview2loader.dll\0" in exe.read_bytes().lower():
-        raise FileNotFoundError("Place x64 WebView2Loader.dll alongside the GNU build.")
+    (dest / "assets").mkdir()
+    shutil.copyfile(root / "assets/preview.png", dest / "assets/preview.png")
     for name in (
         "LICENSE",
         "THIRD-PARTY.md",

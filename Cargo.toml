@@ -1,6 +1,6 @@
 [package]
 name = "keyscope"
-version = "0.2.0"
+version = "0.2.1"
 description = "Windows shortcut diagnostics with desktop, browser, CLI and MCP interfaces"
 license = "MIT"
 edition = "2024"

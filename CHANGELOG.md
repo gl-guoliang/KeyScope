@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.1
+
+- Added a 32-bit Windows x86 package alongside the x64 build.
+- Test both architectures on Windows and check package architecture before distribution.
+- Added bilingual bug report and feature request forms.
+
 ## 0.2.0
 
 - Added a Windows desktop host and kept browser mode under `web`.

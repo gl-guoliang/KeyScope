@@ -1,0 +1,31 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem / 反馈可复现的问题
+body:
+  - type: markdown
+    attributes:
+      value: Omit personal paths, exports, and local URLs. 请隐去个人路径、配置导出和本机地址。
+  - type: input
+    id: versions
+    attributes:
+      label: KeyScope and Windows versions / 软件和系统版本
+      placeholder: KeyScope 0.2.1, Windows 10 22H2
+    validations:
+      required: true
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: Downloaded package / 下载的版本
+      options: [x86, x64, "Other or unknown / 其他或不确定"]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode / 运行模式
+      options: ["Desktop / 桌面", "Browser / 浏览器", CLI, MCP]
+  - type: textarea
+    id: problem
+    attributes:
+      label: Reproduction steps, expected and actual results / 复现步骤、预期和实际结果
+    validations:
+      required: true
