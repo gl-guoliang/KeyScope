@@ -1,0 +1,30 @@
+name: macOS checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: bash scripts/package-macos.sh
+      - name: Check packaged application and native UI
+        run: |
+          ditto -x -k dist/macos/*.zip "$RUNNER_TEMP/unpacked"
+          bundle="$RUNNER_TEMP/unpacked/KeyScope.app"
+          codesign --verify --strict --deep "$bundle"
+          lipo -archs "$bundle/Contents/MacOS/keyscope"
+          python3 tests/macos.py "$bundle/Contents/MacOS/keyscope"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: KeyScope-macos-universal
+          path: dist/macos/*.zip
+          if-no-files-found: error

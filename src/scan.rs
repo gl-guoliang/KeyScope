@@ -1,6 +1,8 @@
 use crate::key::Key;
 use serde_json::{Value as V, json};
-use std::{collections::BTreeMap, env, fs, path::Path};
+#[cfg(windows)]
+use std::env;
+use std::{collections::BTreeMap, fs, path::Path};
 
 pub fn read(p: &Path) -> Result<V, String> {
     if fs::metadata(p).map_err(|e| e.to_string())?.len() > 4 * 1024 * 1024 {
@@ -21,6 +23,7 @@ pub struct Scan {
 fn txt(v: &V) -> &str {
     v.as_str().unwrap_or("")
 }
+#[cfg(any(windows, test))]
 fn local_module_key(module: &str, field: &str) -> bool {
     matches!(
         (module, field),
@@ -68,6 +71,7 @@ impl Scan {
             self.skipped += 1
         }
     }
+    #[cfg(any(windows, test))]
     fn toys(&mut self, module: &str, v: &V, field: &str) {
         if let Some(n) = v["code"].as_u64().filter(|_| v["ctrl"].is_boolean()) {
             if n > 0 {
@@ -173,8 +177,9 @@ impl Scan {
                     && self.rows.len() > before
                     && let Some(name) = item["process"].as_str()
                     && name.len() <= 255
-                    && name.len() > 4
-                    && name.to_ascii_lowercase().ends_with(".exe")
+                    && !name.trim().is_empty()
+                    && (cfg!(target_os = "macos")
+                        || (name.len() > 4 && name.to_ascii_lowercase().ends_with(".exe")))
                     && !name.contains(['/', '\\', ':'])
                 {
                     self.rows[before]["process"] = json!(name);
@@ -182,6 +187,7 @@ impl Scan {
             }
         }
     }
+    #[cfg(windows)]
     pub fn collect(local: &Path, roam: &Path) -> Self {
         let mut out = Self::default();
         let root = local.join("Microsoft/PowerToys");
@@ -225,7 +231,10 @@ impl Scan {
                 out.bindings(app, &v)
             }
         }
-        out.rows.sort_by(|a, b| {
+        out.sorted()
+    }
+    fn sorted(mut self) -> Self {
+        self.rows.sort_by(|a, b| {
             txt(&a["shortcut"])
                 .cmp(txt(&b["shortcut"]))
                 .then_with(|| txt(&a["app"]).cmp(txt(&b["app"])))
@@ -235,9 +244,38 @@ impl Scan {
                 .then_with(|| txt(&a["source"]).cmp(txt(&b["source"])))
                 .then_with(|| txt(&a["process"]).cmp(txt(&b["process"])))
         });
-        out.rows.dedup();
-        out
+        self.rows.dedup();
+        self
     }
+    #[cfg(target_os = "macos")]
+    pub fn current() -> Self {
+        let mut out = Self::default();
+        if let Some(keys) = crate::macos::symbolic() {
+            out.sources.push("macOS".into());
+            for key in keys {
+                out.add("macOS", "System shortcut", key.label(), true, "", "macOS");
+            }
+        } else {
+            out.notes
+                .push("macOS · Cannot read system shortcuts".into());
+        }
+        if let Some(base) = crate::macos::support() {
+            for (app, relative) in [
+                ("VS Code", "Code/User/keybindings.json"),
+                ("Cursor", "Cursor/User/keybindings.json"),
+                ("Windsurf", "Windsurf/User/keybindings.json"),
+                ("KeyScope", "KeyScope/bindings.json"),
+            ] {
+                if let Some(v) = out.load(&base.join(relative), app) {
+                    out.bindings(app, &v);
+                }
+            }
+        } else {
+            out.notes.push("Missing home directory".into());
+        }
+        out.sorted()
+    }
+    #[cfg(windows)]
     pub fn current() -> Self {
         let (Some(l), Some(r)) = (env::var_os("LOCALAPPDATA"), env::var_os("APPDATA")) else {
             return Self {
@@ -261,6 +299,17 @@ impl Scan {
             .collect();
         json!({"sources":self.sources,"bindings":self.rows,"warnings":self.notes,"skipped":self.skipped,"possibleConflicts":risks,"note":"配置声明不代表实际占用。只有至少一个为全局的重复配置才标作潜在冲突。"})
     }
+    fn probe(&self, key: Key) -> V {
+        #[cfg(target_os = "macos")]
+        if self
+            .rows
+            .iter()
+            .any(|r| r["source"] == "macOS" && key.label().as_deref() == r["shortcut"].as_str())
+        {
+            return json!({"state":"reserved","source":"macOS"});
+        }
+        key.probe()
+    }
     pub fn layout(&self, s: &str) -> Result<V, String> {
         let Key(m, _) = Key::parse(&format!("{s}+A"))?;
         let mut slots = vec![];
@@ -268,7 +317,7 @@ impl Scan {
             let k = Key(m, vk);
             let shortcut = k.label().unwrap();
             let declared = self.rows.iter().any(|r| r["shortcut"] == shortcut);
-            slots.push(json!({"key":Key(0,vk).label(),"shortcut":shortcut,"probe":k.probe(),"declared":declared}));
+            slots.push(json!({"key":Key(0,vk).label(),"shortcut":shortcut,"probe":self.probe(k),"declared":declared}));
         }
         Ok(
             json!({"keys":slots,"warnings":self.notes,"note":"逐键临时注册并释放。不表示快捷键一定生效，不能确定占用进程。"}),
@@ -278,14 +327,18 @@ impl Scan {
         let k = Key::parse(s)?;
         let key = k.label().unwrap();
         let matches: Vec<_> = self.rows.iter().filter(|r| r["shortcut"] == key).collect();
-        let probe = k.probe();
+        let probe = self.probe(k);
         let mut suggestions = Vec::new();
         let mut visited = std::collections::BTreeSet::new();
         for vk in [k.1, 75, 74, 85, 89, 71, 66, 82, 84] {
             if !visited.insert(vk) {
                 continue;
             }
-            for mods in [6, 3, 5, 7] {
+            #[cfg(windows)]
+            let choices = [6, 3, 5, 7];
+            #[cfg(target_os = "macos")]
+            let choices = [12, 9, 10, 13];
+            for mods in choices {
                 let next = Key(mods, vk);
                 let label = next.label().unwrap();
                 if next == k || self.rows.iter().any(|r| r["shortcut"] == label) {
@@ -324,6 +377,7 @@ mod tests {
         );
         assert_eq!(scan.rows[0]["process"], "Tool.exe");
         assert!(scan.rows[1].get("process").is_none());
+        #[cfg(windows)]
         assert!(scan.rows[2].get("process").is_none());
     }
     #[test]

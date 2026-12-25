@@ -29,8 +29,10 @@ fn open(url: &str) {
             unsafe { FreeConsole() };
         }
     }
-    #[cfg(not(windows))]
-    let _ = url;
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("/usr/bin/open")
+        .arg(url)
+        .status();
 }
 pub enum Mode {
     Desktop,
@@ -47,6 +49,11 @@ fn preferences(language: &str, theme: &str) -> Option<String> {
     }
 }
 fn preference_path() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        super::macos::support().map(|base| base.join("KeyScope/appearance.txt"))
+    }
+    #[cfg(windows)]
     Some(
         std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
             .join("KeyScope")
@@ -74,12 +81,13 @@ fn page() -> String {
     include_str!("ui.html")
         .replace("APP_VERSION", env!("CARGO_PKG_VERSION"))
         .replace("APP_PREFS", &value)
+        .replace("APP_PLATFORM", std::env::consts::OS)
 }
 fn reply(
     mut socket: TcpStream,
     base: &str,
     host: &str,
-    guard: &mut super::guard::Guard,
+    #[cfg(windows)] guard: &mut super::guard::Guard,
     scan: &mut super::Scan,
 ) -> io::Result<bool> {
     // Empty browser preconnects should not stall the recorder heartbeat.
@@ -125,6 +133,7 @@ fn reply(
             });
             ("application/json", json!({"saved":saved}).to_string())
         }
+        #[cfg(windows)]
         (true, "POST", s)
             if same_origin
                 && intent
@@ -180,12 +189,17 @@ pub fn serve(mode: Mode) -> io::Result<()> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let host = listener.local_addr()?.to_string();
     let mut bytes = [0u8; 20];
-    #[link(name = "bcrypt")]
-    unsafe extern "system" {
-        fn BCryptGenRandom(h: usize, out: *mut u8, n: u32, flags: u32) -> i32;
-    }
-    if unsafe { BCryptGenRandom(0, bytes.as_mut_ptr(), bytes.len() as u32, 2) } != 0 {
-        return Err(io::Error::other("RNG unavailable"));
+    #[cfg(target_os = "macos")]
+    std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    #[cfg(windows)]
+    {
+        #[link(name = "bcrypt")]
+        unsafe extern "system" {
+            fn BCryptGenRandom(h: usize, out: *mut u8, n: u32, flags: u32) -> i32;
+        }
+        if unsafe { BCryptGenRandom(0, bytes.as_mut_ptr(), bytes.len() as u32, 2) } != 0 {
+            return Err(io::Error::other("RNG unavailable"));
+        }
     }
     let base = format!(
         "/{}/",
@@ -196,6 +210,7 @@ pub fn serve(mode: Mode) -> io::Result<()> {
     io::stdout().flush()?;
     match mode {
         Mode::Desktop => {
+            #[cfg(windows)]
             unsafe {
                 FreeConsole();
             }
@@ -220,6 +235,7 @@ pub fn serve(mode: Mode) -> io::Result<()> {
 fn server(listener: TcpListener, base: String, host: String, native: bool) -> io::Result<()> {
     listener.set_nonblocking(true)?;
     let mut last = Instant::now();
+    #[cfg(windows)]
     let mut guard = super::guard::Guard::default();
     let mut scan = super::Scan::current();
     // Chromium opens speculative connections before it has a request to send.
@@ -244,7 +260,16 @@ fn server(listener: TcpListener, base: String, host: String, native: bool) -> io
                 Ok(_) => {
                     let (_, s) = pending.remove(i);
                     s.set_nonblocking(false)?;
-                    if reply(s, &base, &host, &mut guard, &mut scan).unwrap_or(false) {
+                    if reply(
+                        s,
+                        &base,
+                        &host,
+                        #[cfg(windows)]
+                        &mut guard,
+                        &mut scan,
+                    )
+                    .unwrap_or(false)
+                    {
                         last = Instant::now();
                     }
                     continue;

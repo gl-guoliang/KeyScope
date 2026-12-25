@@ -22,9 +22,7 @@ async function api(url, retry = true) {
     if (!r.ok) throw Error();
     let v = await r.json();
     $("local").className = "local";
-    $("local").textContent = window.chrome?.webview
-      ? t("桌面模式")
-      : t("浏览器模式");
+    $("local").textContent = appHost ? t("桌面模式") : t("浏览器模式");
     return v;
   } catch {
     if (retry) {
@@ -57,7 +55,7 @@ let baseTitle = document.title;
 const combo = $("combo"),
   caps = $("caps"),
   label = $("recordStatus");
-let current = combo.value,
+let current = mac ? "Cmd+Shift+A" : combo.value,
   session = "",
   readyId = "",
   pollTimer,
@@ -67,9 +65,9 @@ let current = combo.value,
   pendingMods = false;
 const down = new Set();
 const modifiers = [
-  ["Win", 8, "Meta", "metaKey"],
+  [mac ? "Cmd" : "Win", 8, "Meta", "metaKey"],
   ["Ctrl", 2, "Control", "ctrlKey"],
-  ["Alt", 1, "Alt", "altKey"],
+  [mac ? "Option" : "Alt", 1, "Alt", "altKey"],
   ["Shift", 4, "Shift", "shiftKey"],
 ];
 const joinMods = (mask) =>
@@ -162,6 +160,7 @@ async function poll(id, retries = 0) {
 }
 // Prepare only the window identity while hovering. The guard always requires focus.
 function prepare() {
+  if (mac) return;
   if (session || readyId) return;
   readyId = [...crypto.getRandomValues(new Uint8Array(8))]
     .map((x) => x.toString(16).padStart(2, "0"))
@@ -180,6 +179,10 @@ for (const n of [caps, combo]) {
 }
 function begin() {
   if (session || !focused()) return;
+  if (mac) {
+    hint("web", t("仅录入窗口收到的按键，系统快捷键请手动输入。"));
+    return;
+  }
   prepare();
   session = readyId;
   hint("starting", t("录入中 · 正在开启快捷键保护"));
@@ -286,10 +289,14 @@ const stateMap = {
   available: ["当前可注册", "Windows 允许临时注册，检测后已释放。"],
   skipped: ["未探测单键", "请添加修饰键，例如 Ctrl 或 Alt。"],
   error: ["未能判定", "Windows 返回错误码 "],
-  unsupported: ["不支持此系统", "请在 Windows 上运行。"],
+  unsupported: mac
+    ? ["不支持此按键", "请换用其他组合。"]
+    : ["不支持此系统", "请在 Windows 上运行。"],
 };
 function describeSource(row) {
   switch (row.source) {
+    case "macOS":
+      return "macOS · " + t("系统快捷键");
     case "PowerToys":
       return "PowerToys/" + row.action.split(" · ")[0] + "/settings.json";
     case "KeyScope":
@@ -304,6 +311,7 @@ function describeSource(row) {
   }
 }
 function localizedAction(row) {
+  if (row.source === "macOS") return t("系统快捷键");
   if (row.source === "PowerToys")
     return row.action
       .split(" · ")
@@ -397,6 +405,12 @@ async function check(k, followLayer = true) {
   pendingMods = false;
   const id = ++seq;
   k = k.trim();
+  if (mac)
+    k = k.replace(
+      /([⌘⌃⌥⇧])\+?/gu,
+      (_, symbol) =>
+        ({ "⌘": "Cmd+", "⌃": "Ctrl+", "⌥": "Option+", "⇧": "Shift+" })[symbol],
+    );
   current = k;
   paint();
   $("state").className = "signal";
@@ -595,6 +609,10 @@ $("refresh").onclick = async () => {
 };
 $("save").onclick = () => {
   if (!data) return;
+  if (mac && appHost) {
+    appHost.postMessage(JSON.stringify(data, null, 2));
+    return;
+  }
   const anchor = el("a");
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
@@ -615,7 +633,9 @@ function dialog(title, paragraphs) {
 $("help").onclick = () =>
   dialog(t("如何理解检测结果"), [
     t(
-      "点输入框，等绿色保护提示后再按组合键。Esc 或失焦会结束录入。危险组合请手动输入。",
+      mac
+        ? "macOS 不拦截全局快捷键。点击输入框后按键，按 Esc 退出。请用手动输入检测可能关闭窗口、退出或锁屏的组合。"
+        : "点输入框，等绿色保护提示后再按组合键。Esc 或失焦会结束录入。危险组合请手动输入。",
     ),
     t("可注册表示短暂注册成功后已释放。系统、输入法或应用仍可能处理按键。"),
     t(

@@ -1134,6 +1134,12 @@ pre {
     background: #c6630c;
   }
 }
+html[data-platform="macos"] #mods {
+  flex-wrap: wrap;
+}
+html[data-platform="macos"] #mods button {
+  padding: 5px 9px;
+}
 @media (prefers-reduced-motion: reduce) {
   button,
   #grid,

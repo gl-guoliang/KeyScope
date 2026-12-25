@@ -1,4 +1,6 @@
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(windows)]
+use serde_json::json;
 
 const SPECIAL: &[(u32, &str)] = &[
     (8, "Backspace"),
@@ -38,7 +40,10 @@ const SPECIAL: &[(u32, &str)] = &[
     (221, "]"),
     (222, "'"),
 ];
+#[cfg(windows)]
 const MODS: [(&str, u32); 4] = [("Win", 8), ("Ctrl", 2), ("Alt", 1), ("Shift", 4)];
+#[cfg(target_os = "macos")]
+const MODS: [(&str, u32); 4] = [("Cmd", 8), ("Ctrl", 2), ("Option", 1), ("Shift", 4)];
 
 fn name(v: u32) -> Option<String> {
     match v {
@@ -53,11 +58,28 @@ pub struct Key(pub u32, pub u32);
 impl Key {
     pub fn parse(s: &str) -> Result<Self, String> {
         let (mut m, mut v) = (0, 0);
+        #[cfg(target_os = "macos")]
+        let expanded = s
+            .replace("⌘+", "⌘")
+            .replace("⌃+", "⌃")
+            .replace("⌥+", "⌥")
+            .replace("⇧+", "⇧")
+            .replace('⌘', "Cmd+")
+            .replace('⌃', "Ctrl+")
+            .replace('⌥', "Option+")
+            .replace('⇧', "Shift+");
+        #[cfg(target_os = "macos")]
+        let s = expanded.as_str();
         for t in s.split('+') {
             let low = t.trim().to_ascii_lowercase();
             let part = match low.as_str() {
                 "control" => "ctrl",
+                #[cfg(windows)]
                 "windows" | "meta" | "super" => "win",
+                #[cfg(target_os = "macos")]
+                "command" | "meta" | "super" => "cmd",
+                #[cfg(target_os = "macos")]
+                "alt" | "opt" => "option",
                 "return" => "enter",
                 "escape" => "esc",
                 "del" => "delete",
@@ -105,18 +127,25 @@ impl Key {
         Some(parts.join("+"))
     }
     pub fn probe(self) -> Value {
-        if self.1 == 123
-            || matches!(
-                (self.0, self.1),
-                (3, 46) | (1, 9) | (2, 27) | (6, 27) | (8, 76)
-            )
+        #[cfg(target_os = "macos")]
         {
-            return json!({"state":"reserved"});
+            crate::macos::probe(self)
         }
-        if self.0 == 0 && !matches!(self.1, 112..=135 | 44) {
-            return json!({"state":"skipped"});
+        #[cfg(windows)]
+        {
+            if self.1 == 123
+                || matches!(
+                    (self.0, self.1),
+                    (3, 46) | (1, 9) | (2, 27) | (6, 27) | (8, 76)
+                )
+            {
+                return json!({"state":"reserved"});
+            }
+            if self.0 == 0 && !matches!(self.1, 112..=135 | 44) {
+                return json!({"state":"skipped"});
+            }
+            probe_win(self)
         }
-        probe_win(self)
     }
 }
 
@@ -139,10 +168,6 @@ fn probe_win(Key(m, v): Key) -> Value {
         let code = std::io::Error::last_os_error().raw_os_error();
         json!({"state":if code==Some(1409){"busy"}else{"error"},"code":code})
     }
-}
-#[cfg(not(windows))]
-fn probe_win(_: Key) -> Value {
-    json!({"state":"unsupported"})
 }
 
 #[cfg(test)]
@@ -178,6 +203,7 @@ mod tests {
             Key::parse(" shift + CONTROL+a").unwrap().label().unwrap(),
             "Ctrl+Shift+A"
         );
+        #[cfg(windows)]
         assert_eq!(Key::parse("F12").unwrap().probe()["state"], "reserved");
     }
     #[cfg(windows)]

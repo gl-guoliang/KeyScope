@@ -1,5 +1,11 @@
+#[cfg(windows)]
 mod desktop;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+use macos as desktop;
 mod evidence;
+#[cfg(windows)]
 mod guard;
 mod key;
 mod scan;
@@ -64,7 +70,7 @@ fn tools() -> V {
         ),
         (
             "list_shortcuts",
-            "List bindings from enabled PowerToys modules, user overrides in Code, Cursor, Windsurf, Windows Terminal and manual records.",
+            "List supported system shortcuts, editor bindings and manual records on this platform.",
             false,
         ),
         (
@@ -157,6 +163,8 @@ fn mcp() -> io::Result<()> {
 fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
     let name = match args.next().as_deref() {
+        #[cfg(target_os = "macos")]
+        Some(cmd) if cmd.starts_with("-psn_") => return web::serve(web::Mode::Desktop),
         None | Some("ui" | "desktop") => return web::serve(web::Mode::Desktop),
         Some("web") => return web::serve(web::Mode::Browser),
         Some("serve") => return web::serve(web::Mode::Server),

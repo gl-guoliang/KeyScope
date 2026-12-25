@@ -1,4 +1,22 @@
 const messages = {
+  "仅录入窗口收到的按键，系统快捷键请手动输入。": [
+    "Only keys reaching this window are captured. Type system shortcuts manually.",
+    "只錄入視窗收到的按鍵，系統快速鍵請手動輸入。",
+    "この画面に届くキーのみ入力できます。システムキーは手入力してください。",
+  ],
+  "macOS 不拦截全局快捷键。点击输入框后按键，按 Esc 退出。请用手动输入检测可能关闭窗口、退出或锁屏的组合。":
+    [
+      "Global shortcuts are not blocked on macOS. Click the field to record and press Esc to stop. Type shortcuts that close windows, quit apps or lock the screen manually.",
+      "macOS 不攔截全域快速鍵。點選輸入框後按鍵，按 Esc 結束。可能關閉視窗、退出或鎖定螢幕的組合請手動輸入。",
+      "macOS のグローバルキーはブロックされません。入力欄を選び Esc で終了します。終了・ロックなどのキーは手入力してください。",
+    ],
+  系统快捷键: ["System shortcut", "系統快速鍵", "システムショートカット"],
+  不支持此按键: ["Unsupported key", "不支援此按鍵", "未対応のキー"],
+  "请换用其他组合。": [
+    "Try a different combination.",
+    "請改用其他組合。",
+    "別の組み合わせをお試しください。",
+  ],
   界面语言: ["Language", "介面語言", "表示言語"],
   自动语言: ["Auto language", "自動語言", "言語を自動選択"],
   外观: ["Appearance", "外觀", "外観"],
@@ -314,6 +332,10 @@ const messages = {
   ],
 };
 const root = document.documentElement;
+const mac = root.dataset.platform === "macos";
+const appHost = mac
+  ? window.webkit?.messageHandlers?.saveBindings
+  : window.chrome?.webview;
 const [initialLanguage, initialTheme] = root.dataset.prefs.split("/");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(mode) {
@@ -332,7 +354,14 @@ root.lang = languageFor(initialLanguage);
 function t(key, ...args) {
   const index = ["en", "zh-TW", "ja"].indexOf(root.lang);
   const text = messages[key]?.[index] ?? key;
-  return text.replace(/\{(\d+)\}/g, (match, n) => args[n] ?? match);
+  const localized = mac
+    ? text
+        .replaceAll("Windows", "macOS")
+        .replaceAll("KeyScope.exe", "KeyScope")
+        .replaceAll("Ctrl+Shift+A", "Cmd+Shift+A")
+        .replace(/\bAlt\b/g, "Option")
+    : text;
+  return localized.replace(/\{(\d+)\}/g, (match, n) => args[n] ?? match);
 }
 function bindAppearance(update) {
   const language = document.getElementById("language"),

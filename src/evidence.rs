@@ -1,11 +1,30 @@
 //! Only compare names associated with matching bindings. Never return a process list.
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
     System::Diagnostics::ToolHelp::*,
 };
 
+#[cfg(target_os = "macos")]
+fn executable(row: &Value) -> Option<&str> {
+    match row["source"].as_str()? {
+        "KeyScope" => row["process"].as_str(),
+        _ => None,
+    }
+}
+#[cfg(target_os = "macos")]
+fn running_names(wanted: &BTreeSet<&str>) -> Option<BTreeSet<String>> {
+    Some(
+        wanted
+            .iter()
+            .filter(|name| crate::macos::running(name))
+            .map(|s| s.to_string())
+            .collect(),
+    )
+}
+#[cfg(windows)]
 fn executable(row: &Value) -> Option<&str> {
     match row["source"].as_str()? {
         "PowerToys" => Some("PowerToys.exe"),
@@ -18,6 +37,7 @@ fn executable(row: &Value) -> Option<&str> {
     }
 }
 
+#[cfg(windows)]
 fn running_names(wanted: &BTreeSet<&str>) -> Option<BTreeSet<String>> {
     if wanted.is_empty() {
         return None;
@@ -92,7 +112,7 @@ mod tests {
     #[test]
     fn runtime_hints_never_promote_local_or_available_bindings() {
         let local = json!({"source":"VS Code","scope":"local"});
-        let global = json!({"source":"PowerToys","scope":"global"});
+        let global = json!({"source":"KeyScope","process":"PowerToys.exe","scope":"global"});
         let manual = json!({"source":"KeyScope","app":"PowerToys","scope":"global"});
         let names = BTreeSet::from(["PowerToys.exe".into(), "Code.exe".into()]);
         let busy = json!({"state":"busy"});

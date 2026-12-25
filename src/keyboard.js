@@ -1,5 +1,7 @@
 function makeKeyboard($, el, api, check, stateMap, toast) {
-  const order = ["Win", "Ctrl", "Alt", "Shift"];
+  const order = mac
+    ? ["Cmd", "Ctrl", "Option", "Shift"]
+    : ["Win", "Ctrl", "Alt", "Shift"];
   const rows = [
     Array.from({ length: 12 }, (_, i) => "F" + (i + 1)),
     ..."1234567890 QWERTYUIOP ASDFGHJKL ZXCVBNM".split(" ").map((x) => [...x]),
@@ -17,8 +19,10 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     baseline = null;
   const hint = "点击按键即可检测组合";
   const explain = "退出疑似占用的应用，再检测一次，查看哪些键恢复可用。";
-  for (const mod of ["Ctrl", "Shift", "Alt", "Win"]) {
-    const button = el("button", "", mod);
+  const symbols = { Cmd: "⌘", Ctrl: "⌃", Option: "⌥", Shift: "⇧" };
+  for (const mod of mac ? order : ["Ctrl", "Shift", "Alt", "Win"]) {
+    const button = el("button", "", mac ? symbols[mod] + " " + mod : mod);
+    button.dataset.mod = mod;
     button.onclick = () => {
       const active = new Set(layer.split("+"));
       if (active.has(mod)) active.delete(mod);
@@ -105,7 +109,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     for (const b of mods.children)
       b.setAttribute(
         "aria-pressed",
-        String(next.split("+").includes(b.textContent)),
+        String(next.split("+").includes(b.dataset.mod)),
       );
     again.disabled = true;
     grid.setAttribute("aria-busy", "true");
@@ -152,7 +156,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     if (revision === request && parts.length && parts.join("+") !== layer)
       follow(parts.join("+"));
   }
-  follow("Ctrl+Shift");
+  follow(mac ? "Cmd+Shift" : "Ctrl+Shift");
   return {
     follow,
     highlight,

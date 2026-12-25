@@ -1,9 +1,13 @@
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(windows)]
+use serde_json::json;
+#[cfg(windows)]
 use std::fs;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 #[test]
+#[cfg(windows)]
 fn isolate_profiles_and_report_only_relevant_conflicts() {
     let base = std::env::temp_dir().join(format!(
         "keyscope-test-{}-{}",
