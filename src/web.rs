@@ -37,6 +37,44 @@ pub enum Mode {
     Browser,
     Server,
 }
+fn preferences(language: &str, theme: &str) -> Option<String> {
+    if matches!(language, "auto" | "zh-CN" | "zh-TW" | "en" | "ja")
+        && matches!(theme, "system" | "light" | "dark")
+    {
+        Some(format!("{language}/{theme}"))
+    } else {
+        None
+    }
+}
+fn preference_path() -> Option<std::path::PathBuf> {
+    Some(
+        std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+            .join("KeyScope")
+            .join("appearance.txt"),
+    )
+}
+#[test]
+fn appearance_accepts_only_supported_values() {
+    assert_eq!(preferences("ja", "dark").as_deref(), Some("ja/dark"));
+    assert_eq!(
+        preferences("auto", "system").as_deref(),
+        Some("auto/system")
+    );
+    assert!(preferences("en", "dark/light").is_none());
+    assert!(preferences("invalid", "light").is_none());
+}
+fn page() -> String {
+    let value = preference_path()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|raw| {
+            raw.split_once('/')
+                .and_then(|(lang, theme)| preferences(lang, theme))
+        })
+        .unwrap_or_else(|| "auto/system".to_owned());
+    include_str!("ui.html")
+        .replace("APP_VERSION", env!("CARGO_PKG_VERSION"))
+        .replace("APP_PREFS", &value)
+}
 fn reply(
     mut socket: TcpStream,
     base: &str,
@@ -75,14 +113,27 @@ fn reply(
         (true, "POST", s)
             if same_origin
                 && intent
+                && let Some((lang, theme)) = s
+                    .strip_prefix("appearance/")
+                    .and_then(|v| v.split_once('/'))
+                && let Some(value) = preferences(lang, theme) =>
+        {
+            let saved = preference_path().is_some_and(|path| {
+                path.parent()
+                    .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
+                    && std::fs::write(path, value).is_ok()
+            });
+            ("application/json", json!({"saved":saved}).to_string())
+        }
+        (true, "POST", s)
+            if same_origin
+                && intent
                 && let Some((op, id)) = s.split_once('/') =>
         {
             ("application/json", guard.handle(op, id).to_string())
         }
-        (true, "GET", "") => (
-            "text/html",
-            include_str!("ui.html").replace("APP_VERSION", env!("CARGO_PKG_VERSION")),
-        ),
+        (true, "GET", "") => ("text/html", page()),
+        (true, "GET", "locale.js") => ("text/javascript", include_str!("locale.js").to_owned()),
         (true, "GET", "style.css") => ("text/css", include_str!("style.css").to_string()),
         (true, "GET", "app.js") => ("text/javascript", include_str!("app.js").to_string()),
         (true, "GET", "keyboard.js") => {

@@ -164,7 +164,7 @@ pub fn show(url: &str) -> Outcome<()> {
         let hwnd = CreateWindowExW(
             Default::default(),
             class,
-            w!("KeyScope  ·  快捷键检测"),
+            w!("KeyScope"),
             WS_OVERLAPPEDWINDOW,
             (work.left + work.right - width) / 2,
             (work.top + work.bottom - height) / 2,

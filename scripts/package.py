@@ -89,7 +89,8 @@ def main():
     if dll.exists():
         shutil.copyfile(dll, dest / dll.name)
     (dest / "assets").mkdir()
-    shutil.copyfile(root / "assets/preview.png", dest / "assets/preview.png")
+    for image in ("preview.png", "preview-dark.png", "sources.png"):
+        shutil.copyfile(root / "assets" / image, dest / "assets" / image)
     for name in (
         "LICENSE",
         "THIRD-PARTY.md",

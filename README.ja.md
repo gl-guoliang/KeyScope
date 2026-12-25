@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-[Windows 32 ビット版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x86.zip) · [Windows 64 ビット版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x64.zip)
+[Windows 32 ビット版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [Windows 64 ビット版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip)
 
 Windows キーボードショートカットの競合を検出するツールです。Rust 製で、デスクトップウィンドウ、ローカルブラウザ UI、CLI、MCP ツールの 5 つが同じエンジンを共有します。
 
@@ -19,7 +19,7 @@ Windows キーボードショートカットの競合を検出するツールで
 
 ## Windows で実行
 
-「設定 → システム → バージョン情報」でシステムの種類を確認してください。32 ビット版 Windows では x86、64 ビット版では x64 を選びます。画面の表示言語は簡体字中国語です。
+「設定 → システム → バージョン情報」でシステムの種類を確認してください。32 ビット版 Windows では x86、64 ビット版では x64 を選びます。上部で日本語・英語・簡体字中国語・繁体字中国語を選べます。外観はライト、ダーク、システムに対応しています。
 
 アーカイブ全体を展開します。**KeyScope.exe** をダブルクリックするとデスクトップウィンドウ、**KeyScope-Web.cmd** をダブルクリックするとブラウザで開きます。GNU ビルドでは WebView2Loader.dll を実行ファイルと同じフォルダに置いてください。デスクトップ版は Microsoft Edge WebView2 Runtime を使用し、初期化に失敗した場合はブラウザへ自動的にフォールバックします。このビルドは署名されていません。
 
@@ -28,6 +28,10 @@ Windows キーボードショートカットの競合を検出するツールで
 3. 競合が疑われるアプリを閉じてから、同じ修飾キーの組み合わせで比較を実行します。代替候補を選ぶか、一致した設定項目を確認してください。
 
 プローブが成功するとすぐに解放されます。登録だけではプロセスの特定や、キーボードフック、入力メソッド、アプリ内ハンドラーの排除はできません。設定の一致はアプリが閉じている間に存在することもあります。UI は必要時に設定を再スキャンします。対応ソースと例は各言語の README を参照してください。
+
+## 使用元の候補を調べる
+
+「候補を確認」で設定元と実行状況を確認できます。使用中のキーは、全体設定と実行中のプロセス名が一致したアプリを優先して表示します。候補を一つずつ終了し、「このキーを再確認」で結果を比較してください。カスタム設定では `process` に実行ファイル名を指定できます。名前の一致だけでは使用元を特定できません。
 
 ## CLI と MCP
 
@@ -40,7 +44,7 @@ Windows キーボードショートカットの競合を検出するツールで
 .\KeyScope.exe scan
 ```
 
-5 つのクエリコマンドは JSON を返します。MCP では **接入 MCP**（UI 右上）からローカルの stdio 設定をコピーします。実行ファイルへの引数は **mcp** が 1 つです。クライアントから check_shortcut、probe_layout、suggest_shortcuts、list_shortcuts、find_conflicts を呼び出せます。GUI を開く必要はありません。
+5 つのクエリコマンドは JSON を返します。MCP では **MCP 連携**（UI 右上）からローカルの stdio 設定をコピーします。実行ファイルへの引数は **mcp** が 1 つです。クライアントから check_shortcut、probe_layout、suggest_shortcuts、list_shortcuts、find_conflicts を呼び出せます。GUI を開く必要はありません。
 
 ## ビルドとテスト
 

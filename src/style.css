@@ -873,6 +873,267 @@ pre {
     font-size: 12px;
   }
 }
+.bar select {
+  max-width: 145px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.bar nav {
+  gap: 9px;
+}
+.result .row,
+.title,
+.section,
+.note,
+.filters {
+  flex-wrap: wrap;
+}
+.process {
+  font-size: 13px;
+  color: var(--blue);
+}
+.match {
+  display: grid;
+  gap: 3px;
+}
+.match .tag {
+  justify-self: start;
+}
+.comparison {
+  margin-top: 14px;
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.retry {
+  margin-top: 18px;
+}
+.signal {
+  font-size: 20px;
+}
+.mini,
+.seg,
+.tools,
+.result,
+.pad,
+.keyboard {
+  min-width: 0;
+}
+.seg {
+  flex-wrap: wrap;
+}
+.tools select {
+  max-width: 170px;
+}
+.inputrow {
+  gap: 4px;
+}
+.boardhead {
+  flex-wrap: wrap;
+}
+@media (max-width: 820px) {
+  .local {
+    display: none;
+  }
+  .bar {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    padding: 9px 0;
+  }
+  .bar nav {
+    flex-wrap: wrap;
+  }
+  .bar select {
+    max-width: 130px;
+  }
+}
+@media (max-width: 610px) {
+  .bar nav {
+    width: 100%;
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .bar select {
+    flex: 1;
+    max-width: 36%;
+  }
+  .title h1 {
+    width: 100%;
+  }
+  .title nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .title {
+    gap: 1px;
+  }
+  .note {
+    justify-content: center;
+  }
+  .seg button {
+    font-size: 12px;
+  }
+  .tools select {
+    max-width: 40%;
+  }
+  .search input {
+    width: 100%;
+  }
+  .section .small {
+    display: none;
+  }
+  .result .signal {
+    font-size: 16px;
+  }
+  .bottom {
+    flex-wrap: wrap;
+  }
+  .inputrow .accent svg {
+    display: none;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+  #legend {
+    gap: 8px;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #f5f5f7;
+  --sub: #b0b1bc;
+  --line: #ffffff20;
+  --blue: #74baff;
+  --active: #0075e1;
+  --soft: #34353b;
+  --paper: #222327;
+  --green: #39d880;
+  --orange: #ffa94d;
+  --shadow: 0 2px 9px #0002;
+  scrollbar-color: #61636c transparent;
+  body {
+    background: #151518;
+  }
+  header {
+    background: #1c1c1fe6;
+  }
+  .hero,
+  .panel,
+  dialog {
+    background: var(--paper);
+    border-color: #ffffff12;
+  }
+  .pad {
+    background:
+      radial-gradient(ellipse at 95% 0, #393956, transparent 75%),
+      linear-gradient(132deg, #212e41, #243958);
+  }
+  .pad .label,
+  .keys b,
+  .mini b {
+    color: #c0cde4;
+  }
+  .keys kbd {
+    color: #f5f8ff;
+    background: linear-gradient(#4a5263, #393f4c);
+    border-color: #5a6578;
+    box-shadow:
+      0 3px #292e3b,
+      0 4px #141722,
+      0 7px 10px #121a3866;
+  }
+  .keys kbd:last-child {
+    color: #8bc6ff;
+  }
+  .inputrow {
+    background: #171c26aa;
+    border-color: #8cadd759;
+  }
+  .desc,
+  .stat,
+  .chips button,
+  .search,
+  select,
+  dialog p,
+  .match,
+  .localtag {
+    color: #dcdce1;
+  }
+  aside,
+  th,
+  .seg {
+    background: #1c1d21;
+  }
+  .seg button.sel {
+    background: #414248;
+  }
+  .slot {
+    background: linear-gradient(#414249, #35363c);
+    border-color: #505158;
+    box-shadow: 0 2px #101114;
+  }
+  .slot.busy,
+  .risk {
+    background: #50341e;
+    color: #ffbd74;
+    border-color: #a76a32;
+  }
+  .slot.reserved,
+  .slot.error {
+    background: #292a2e;
+    color: #b2b3ba;
+  }
+  .slot.selected {
+    background: #1e426b;
+    color: #cae5ff;
+    border-color: #60adff;
+    box-shadow:
+      0 0 0 1px #60adff,
+      0 3px #235588;
+  }
+  .slot.declared:after,
+  .blue {
+    background: #62acff;
+  }
+  #mcp,
+  #again,
+  .tag:not(.risk, .localtag) {
+    background: #203955;
+    color: var(--blue);
+  }
+  button:hover:not(.accent),
+  select:hover,
+  tbody tr:hover,
+  #again:hover,
+  #mcp:hover,
+  #manual:hover {
+    background: #424550;
+  }
+  .slot:hover {
+    background: #214773 !important;
+  }
+  #recordStatus[data-state="protected"] {
+    color: #71eda5;
+  }
+  #recordStatus[data-state="web"] {
+    color: #ffca85;
+  }
+  #notice {
+    background: #f2f2f4;
+    color: #19191e;
+  }
+  #manualForm input {
+    background: var(--soft);
+  }
+  .signal.ok:before {
+    background: #18884c;
+  }
+  .signal.warn:before {
+    background: #c6630c;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   button,
   #grid,

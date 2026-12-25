@@ -23,7 +23,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
       const active = new Set(layer.split("+"));
       if (active.has(mod)) active.delete(mod);
       else active.add(mod);
-      if (!active.size) return toast("请至少保留一个修饰键");
+      if (!active.size) return toast(t("请至少保留一个修饰键"));
       follow(order.filter((m) => active.has(m)).join("+"));
     };
     mods.append(button);
@@ -34,8 +34,8 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
       const button = el("button", "slot", key);
       button.disabled = true;
       button.onmouseenter = button.onfocus = () =>
-        (note.textContent = button.title || hint);
-      button.onmouseleave = button.onblur = () => (note.textContent = hint);
+        (note.textContent = button.title || t(hint));
+      button.onmouseleave = button.onblur = () => (note.textContent = t(hint));
       slots.set(key, button);
       row.append(button);
     }
@@ -53,7 +53,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
         state = x.probe.state;
       totals[Object.hasOwn(totals, state) ? state : "other"]++;
       const changed = previous && previous.get(x.key) !== state;
-      if (changed) changes.push(x.key + " " + stateMap[state][0]);
+      if (changed) changes.push(x.key + " " + t(stateMap[state][0]));
       b.className =
         "slot " +
         state +
@@ -62,8 +62,8 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
       b.title =
         x.shortcut +
         " · " +
-        stateMap[state][0] +
-        (x.declared ? " · 已有配置" : "");
+        t(stateMap[state][0]) +
+        (x.declared ? " · " + t("已有配置") : "");
       b.setAttribute("aria-label", b.title);
       b.dataset.chord = x.shortcut;
       b.disabled = false;
@@ -83,7 +83,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
       const line = el("div", "stat");
       line.append(
         el("i", key),
-        el("span", "", name),
+        el("span", "", t(name)),
         el("strong", "", totals[key]),
       );
       $("legend").append(line);
@@ -91,9 +91,9 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     $("change").textContent = previous
       ? changes.length
         ? changes.join("，")
-        : "与上次检测相比，48 个按键没有变化。"
-      : explain;
-    note.textContent = hint;
+        : t("与上次检测相比，48 个按键没有变化。")
+      : t(explain);
+    note.textContent = t(hint);
   }
   async function follow(next, force = false, compare = false) {
     if (!next || (!force && layer === next && snapshot)) return;
@@ -119,7 +119,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
       snapshot = new Map(result.keys.map((x) => [x.key, x.probe.state]));
     } catch {
       if (id === request)
-        $("change").textContent = "未能读取占用状态，请重新检测。";
+        $("change").textContent = t("未能读取占用状态，请重新检测。");
     } finally {
       if (id === request) {
         grid.setAttribute("aria-busy", "false");
@@ -138,7 +138,7 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     )
       check(before);
   };
-  function highlight(key, probe) {
+  function highlight(key, probe, revision) {
     selected = key;
     mark();
     // Keep the selected slot in sync without discarding the comparison baseline.
@@ -149,8 +149,17 @@ function makeKeyboard($, el, api, check, stateMap, toast) {
     }
     const parts = key.split("+");
     parts.pop();
-    if (parts.length && parts.join("+") !== layer) follow(parts.join("+"));
+    if (revision === request && parts.length && parts.join("+") !== layer)
+      follow(parts.join("+"));
   }
   follow("Ctrl+Shift");
-  return { follow, highlight, refresh: () => follow(layer, true) };
+  return {
+    follow,
+    highlight,
+    revision: () => request,
+    redraw: () => {
+      if (snapshot) draw(displayed, baseline);
+    },
+    refresh: () => follow(layer, true),
+  };
 }

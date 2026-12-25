@@ -2,32 +2,48 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-[Download for 32-bit Windows (x86)](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x86.zip) · [Download for 64-bit Windows (x64)](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x64.zip)
+[![Windows checks](https://github.com/gl-guoliang/KeyScope/actions/workflows/ci.yml/badge.svg)](https://github.com/gl-guoliang/KeyScope/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/gl-guoliang/KeyScope)](https://github.com/gl-guoliang/KeyScope/releases/latest) [![Downloads](https://img.shields.io/github/downloads/gl-guoliang/KeyScope/total)](https://github.com/gl-guoliang/KeyScope/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A small tool that finds clashing Windows shortcuts. Written in Rust. The desktop window, the local browser UI, the command line and five MCP tools all share the same engine.
+**Find out why a Windows shortcut stopped working.** Check a key combination, inspect matching settings and running apps, then try a free alternative. Use the desktop window, browser, CLI or five MCP tools.
 
-![Interactive keyboard map and registration results (sample settings)](assets/preview.png)
+**Windows downloads** · [32-bit (x86)](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [64-bit (x64)](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip) · [Release notes & checksums](https://github.com/gl-guoliang/KeyScope/releases/tag/v0.3.0)
 
-## Highlights
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/preview-dark.png">
+  <img src="assets/preview.png" alt="KeyScope showing the 48-key map, shortcut availability and alternative combinations">
+</picture>
 
-- **48-key occupancy map**: switch between Ctrl, Shift, Alt and Win to check each key's registration status in one view.
-- **Compare and re-scan**: quit the app you suspect, then re-scan with the same modifier set and the changed keys get highlighted.
-- **Alternative suggestions**: for a passing combination, KeyScope offers up to three replacement keys.
-- **Configuration reading**: it reads the user settings of PowerToys, Windows Terminal, VS Code, Cursor and Windsurf, plus your own optional entries.
-- **Five MCP tools**: check_shortcut, probe_layout, suggest_shortcuts, list_shortcuts and find_conflicts. They run over stdio, so you do not need the UI open.
-- **Privacy first**: the UI is served from a random port on 127.0.0.1 with all assets embedded. There is no telemetry or upload API.
+## Trace a shortcut conflict
 
-## Run on Windows
+1. Click the keycaps and press your shortcut once the green protection message appears. For combinations that might lock the screen or close a window, use **Type** instead.
+2. Open **Inspect sources**. KeyScope puts matching global bindings with a running process first when Windows reports a duplicate registration. In-app bindings are listed separately.
+3. Close one candidate yourself and select **Recheck shortcut**. Compare the previous result with the new one. For a whole keyboard layer, choose **Recheck & compare**.
 
-Check **Settings → System → About → System type**. Choose x86 for 32-bit Windows and x64 for 64-bit Windows. The UI is in Simplified Chinese.
+![A sample global shortcut in a running Python demo and an in-app binding](assets/sources.png)
 
-Extract the whole archive. Double-click **KeyScope.exe** for the desktop window, or double-click **KeyScope-Web.cmd** to open it in a browser. For the GNU build, keep WebView2Loader.dll next to the executable. The desktop version uses the Microsoft Edge WebView2 Runtime and falls back to the browser if initialization fails. This build is unsigned.
+In this example a Python test program registered **Ctrl+Shift+M**. After it released the key, the status changed from **In use** to **Available**. The two screenshots show the same test with sample settings.
 
-1. Click the big keycaps or the shortcut field. Wait for the green protection message before testing global shortcuts. Press Esc to finish. Use manual entry for combinations with a big impact.
-2. Click modifiers and keys on the map. Green means registration succeeded, orange means a duplicate registration, and gray means a reserved key or an inconclusive result. A blue dot marks a configuration entry.
-3. Close the app you suspect, then run the comparison with the same modifier set. Pick an alternative or inspect the matching configuration entries.
+Windows does not report the owner of a registered shortcut. A matching process name is a lead. A successful test registration is immediately released. Keyboard hooks, input methods or in-app commands can still handle the keys.
 
-A successful probe is released right away. Registration alone cannot identify the process holding the shortcut, and it cannot rule out keyboard hooks, input methods and in-app handlers. Configuration matches can exist while an app is closed. The UI re-scans the settings on demand. See the [sample configuration](README.zh-CN.md#配置覆盖).
+## Get started
+
+Extract the ZIP and open **KeyScope.exe** or **KeyScope-Web.cmd**. Choose x86 for 32-bit Windows and x64 for 64-bit Windows. The desktop window uses the Microsoft Edge WebView2 Runtime and falls back to the browser if initialization fails. Builds are unsigned.
+
+The top bar lets you choose English, Simplified Chinese, Traditional Chinese or Japanese. Pick light, dark or the system theme. Both preferences are shared across launches.
+
+The map covers 26 letters, 10 digits and F1–F12. Green indicates availability, orange indicates a duplicate registration, and grey indicates a reserved key or an inconclusive result. A blue dot marks a saved binding. Click a key for up to three alternatives.
+
+## Add your own bindings
+
+KeyScope reads selected settings from PowerToys, Windows Terminal, VS Code, Cursor and Windsurf. Add other shortcuts to `%APPDATA%\KeyScope\bindings.json` and click **Rescan**. Merge entries into any existing array.
+
+~~~json
+[
+  {"app":"My capture tool","key":"Ctrl+Shift+M","action":"Capture region","global":true,"process":"Capture.exe"}
+]
+~~~
+
+The optional `process` field accepts an executable name without a directory. Checks compare names in memory. KeyScope only returns process status for relevant bindings. See [privacy details](PRIVACY.md).
 
 ## Command line and MCP
 
@@ -40,7 +56,7 @@ A successful probe is released right away. Registration alone cannot identify th
 .\KeyScope.exe scan
 ```
 
-The five query commands return JSON. For MCP, click **接入 MCP** in the UI to copy the local stdio configuration. The executable takes one argument, **mcp**. Clients can call check_shortcut, probe_layout, suggest_shortcuts, list_shortcuts and find_conflicts without opening the graphical UI.
+The five query commands return JSON. The CLI `check` command and MCP `check_shortcut` tool include `evidence.findings`, ordered by relevance and linked to `matches` by zero-based `matchIndex`. For MCP, click **Connect MCP** in the UI to copy the local stdio configuration. The executable takes one argument, **mcp**. Clients can call check_shortcut, probe_layout, suggest_shortcuts, list_shortcuts and find_conflicts without opening the graphical UI.
 
 ## Build and test
 

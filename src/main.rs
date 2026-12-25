@@ -1,4 +1,5 @@
 mod desktop;
+mod evidence;
 mod guard;
 mod key;
 mod scan;
@@ -53,7 +54,7 @@ fn tools() -> V {
         ),
         (
             "check_shortcut",
-            "Check temporary Windows RegisterHotKey availability, configuration matches and alternatives. Cannot identify owning processes.",
+            "Check registration, settings, source evidence and alternatives. A running app with a matching global binding is a lead, never proof of ownership.",
             true,
         ),
         (

@@ -22,7 +22,9 @@ async function api(url, retry = true) {
     if (!r.ok) throw Error();
     let v = await r.json();
     $("local").className = "local";
-    $("local").textContent = window.chrome?.webview ? "桌面模式" : "浏览器模式";
+    $("local").textContent = window.chrome?.webview
+      ? t("桌面模式")
+      : t("浏览器模式");
     return v;
   } catch {
     if (retry) {
@@ -30,8 +32,8 @@ async function api(url, retry = true) {
       return api(url, false);
     }
     $("local").className = "local down";
-    $("local").textContent = "连接断开";
-    toast("本地服务已断开，请重新打开 KeyScope.exe");
+    $("local").textContent = t("连接断开");
+    toast(t("本地服务已断开，请重新打开 KeyScope.exe"));
     throw Error("offline");
   }
 }
@@ -44,10 +46,17 @@ function keys(parent, k) {
   return parent;
 }
 
+bindAppearance(() => {
+  baseTitle = document.title;
+  if (!session) hint("idle", t("点击输入框或键帽，直接按组合键"));
+  if (data) showScan(false);
+  keyboard.redraw();
+  check(current, false);
+});
+let baseTitle = document.title;
 const combo = $("combo"),
   caps = $("caps"),
-  label = $("recordStatus"),
-  baseTitle = document.title;
+  label = $("recordStatus");
 let current = combo.value,
   session = "",
   readyId = "",
@@ -101,7 +110,7 @@ function release() {
   nativeMask = 0;
   down.clear();
   previewMods(0);
-  hint("idle", "点击输入框或键帽，直接按组合键");
+  hint("idle", t("点击输入框或键帽，直接按组合键"));
   if (old) armRequest("stop", old).catch(() => {});
 }
 async function poll(id, retries = 0) {
@@ -123,16 +132,16 @@ async function poll(id, retries = 0) {
       nativeMask = 0;
       previewMods(0);
     }
-    if (retries >= 7) hint("web", "仅网页录入 · 全局快捷键请用手动输入");
-    else hint("starting", "录入中 · 正在开启快捷键保护");
+    if (retries >= 7) hint("web", t("仅网页录入 · 全局快捷键请用手动输入"));
+    else hint("starting", t("录入中 · 正在开启快捷键保护"));
     pollTimer = setTimeout(() => poll(id, retries + 1), retries < 7 ? 35 : 650);
     return;
   }
   if (label.dataset.state !== "protected")
-    hint("protected", "录入中 · 快捷键保护已开启 · Esc 退出");
+    hint("protected", t("录入中 · 快捷键保护已开启 · Esc 退出"));
   clearTimeout(staleTimer);
   staleTimer = setTimeout(
-    () => hint("web", "保护已暂停 · 请暂用手动输入"),
+    () => hint("web", t("保护已暂停 · 请暂用手动输入")),
     380,
   );
   let prev = nativeMask;
@@ -142,7 +151,7 @@ async function poll(id, retries = 0) {
     check(result.shortcut);
   } else if (result.unsupported) {
     previewMods(0);
-    toast("暂不支持此主键，请换一个组合");
+    toast(t("暂不支持此主键，请换一个组合"));
   } else if (
     prev !== nativeMask &&
     (pendingMods || (nativeMask & ~prev) !== 0)
@@ -158,7 +167,7 @@ function prepare() {
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
   if (!window.chrome?.webview)
-    document.title = baseTitle + " [" + readyId + "]";
+    document.title = "KeyScope [" + readyId + "] · " + t("快捷键检测");
 }
 for (const n of [caps, combo]) {
   n.addEventListener("pointerenter", prepare);
@@ -173,7 +182,7 @@ function begin() {
   if (session || !focused()) return;
   prepare();
   session = readyId;
-  hint("starting", "录入中 · 正在开启快捷键保护");
+  hint("starting", t("录入中 · 正在开启快捷键保护"));
   poll(session);
 }
 combo.addEventListener("focus", begin);
@@ -250,18 +259,18 @@ combo.addEventListener("keyup", (e) => {
   if (mod && pendingMods) previewMods(mask);
 });
 $("manual").onclick = () => {
-  dialog("手动输入快捷键", [
-    "用加号连接键名，例如 Ctrl+Shift+A。支持粘贴，按 Enter 检测。",
+  dialog(t("手动输入快捷键"), [
+    t("用加号连接键名，例如 Ctrl+Shift+A。支持粘贴，按 Enter 检测。"),
   ]);
   const form = el("form"),
     input = el("input"),
-    submit = el("button", "accent", "检测");
+    submit = el("button", "accent", t("检测"));
   form.id = "manualForm";
   input.id = "manualKey";
   input.value = current;
   input.maxLength = 60;
   input.required = true;
-  input.setAttribute("aria-label", "手动输入快捷键");
+  input.setAttribute("aria-label", t("手动输入快捷键"));
   form.append(input, submit);
   $("inside").append(form);
   input.select();
@@ -279,7 +288,111 @@ const stateMap = {
   error: ["未能判定", "Windows 返回错误码 "],
   unsupported: ["不支持此系统", "请在 Windows 上运行。"],
 };
-async function check(k) {
+function describeSource(row) {
+  switch (row.source) {
+    case "PowerToys":
+      return "PowerToys/" + row.action.split(" · ")[0] + "/settings.json";
+    case "KeyScope":
+      return "KeyScope/bindings.json";
+    case "Terminal":
+      return "Windows Terminal · settings.json";
+    default:
+      return (
+        (row.source === "VS Code" ? "Code" : row.source) +
+        "/User/keybindings.json"
+      );
+  }
+}
+function localizedAction(row) {
+  if (row.source === "PowerToys")
+    return row.action
+      .split(" · ")
+      .map((key) => t(key))
+      .join(" · ");
+  return row.action.replace(/^Terminal\./, "");
+}
+function condition(row) {
+  return row.source === "PowerToys" ? t(row.when) : row.when;
+}
+function showEvidence(r, previous) {
+  const { findings } = r.evidence;
+  const busy = r.probe.state === "busy";
+  dialog(t("来源分析") + " · " + r.shortcut, [
+    t(stateMap[r.probe.state][1].trim()),
+    t("同名进程和配置只提供线索，无法确认占用者。"),
+  ]);
+  const inside = $("inside");
+  if (previous)
+    inside.prepend(
+      el(
+        "div",
+        "comparison",
+        t(
+          "上次 {0} → 现在 {1}",
+          t(stateMap[previous][0]),
+          t(stateMap[r.probe.state][0]),
+        ),
+      ),
+    );
+  if (!findings.length) inside.append(el("p", "", t("未找到相关配置。")));
+  for (const evidence of findings) {
+    const row = r.matches[evidence.matchIndex];
+    const line = el("div", "match"),
+      header = el("div", "row");
+    header.append(
+      el("strong", "", row.app),
+      el("span", "tag", t(row.scope === "global" ? "全局" : "应用内")),
+    );
+    line.append(header, el("div", "", localizedAction(row)));
+    if (row.when) line.append(el("div", "small", condition(row)));
+    line.append(el("div", "small", t("来源") + " · " + describeSource(row)));
+    if (evidence.process) {
+      const status =
+        evidence.running === null
+          ? "状态未知"
+          : evidence.running
+            ? "运行中"
+            : "未检测到";
+      line.append(el("div", "process", evidence.process + " · " + t(status)));
+    }
+    if (evidence.kind === "running_global")
+      line.append(el("span", "tag risk", t("优先排查")));
+    inside.append(line);
+  }
+  if (busy)
+    inside.append(el("p", "", t("逐个退出疑似应用，再次检测此快捷键。")));
+  const retry = el("button", "accent retry", t("重新检测此键"));
+  retry.onclick = async () => {
+    retry.disabled = true;
+    try {
+      const updated = await check(r.shortcut);
+      if (updated && $("modal").open && inside.contains(retry))
+        showEvidence(updated, r.probe.state);
+    } finally {
+      retry.disabled = false;
+    }
+  };
+  inside.append(retry);
+}
+function summarize(r) {
+  const findings = r.evidence.findings;
+  const global = findings.filter((item) => item.kind !== "local");
+  const lead = global[0];
+  if (lead?.kind === "running_global")
+    return t("优先排查 {0}", r.matches[lead.matchIndex].app);
+  if (lead)
+    return t(
+      "匹配配置 · {0}",
+      [...new Set(global.map((item) => r.matches[item.matchIndex].app))]
+        .slice(0, 3)
+        .join(", "),
+    );
+  if (findings.length) return t("只匹配到应用内配置。");
+  if (r.probe.state === "busy") return t("未发现匹配的全局配置。");
+  return "";
+}
+async function check(k, followLayer = true) {
+  const revision = followLayer ? keyboard.revision() : null;
   preview = "";
   pendingMods = false;
   const id = ++seq;
@@ -287,7 +400,7 @@ async function check(k) {
   current = k;
   paint();
   $("state").className = "signal";
-  $("state").textContent = "正在检测";
+  $("state").textContent = t("检测中");
   $("inspect").hidden = true;
   $("desc").textContent = "";
   $("alts").replaceChildren();
@@ -297,57 +410,36 @@ async function check(k) {
   if (id !== seq) return;
   if (r.error) {
     $("state").className = "signal warn";
-    $("state").textContent = "请检查键名";
-    $("desc").textContent = r.error;
+    $("state").textContent = t("请检查键名");
+    $("desc").textContent = r.error.startsWith("不支持的键：")
+      ? t("不支持的键") + " · " + r.error.split("：")[1]
+      : t(r.error);
     return;
   }
   current = r.shortcut;
-  keyboard.highlight(current, r.probe);
+  keyboard.highlight(current, r.probe, revision);
   paint();
   let [title, note] = stateMap[r.probe.state];
-  let hits = r.matches;
-  $("inspect").hidden = !hits.length;
-  $("inspect").onclick = () => {
-    dialog("配置来源 · " + r.shortcut, [
-      "以下是已读配置中的声明。即使应用没有运行，配置也可能存在。",
-    ]);
-    for (const x of hits) {
-      const line = el("div", "match");
-      line.append(
-        el(
-          "strong",
-          "",
-          x.app + " · " + (x.scope === "global" ? "全局" : "应用内"),
-        ),
-        el("div", "", x.action),
-      );
-      if (x.when) line.append(el("div", "small", x.when));
-      $("inside").append(line);
-    }
-  };
+  $("inspect").hidden = false;
+  $("inspect").onclick = () => showEvidence(r);
   $("state").className =
     "signal" + (r.probe.state === "available" ? " ok" : " warn");
-  $("state").textContent =
-    title + (hits.length ? " · " + hits.length + " 条配置" : "");
-  const apps = [...new Set(hits.map((x) => x.app))];
-  $("desc").textContent =
-    note +
-    (r.probe.state === "error" ? r.probe.code + "。" : "") +
-    (hits.length
-      ? " 匹配 " +
-        apps.slice(0, 3).join("、").slice(0, 60) +
-        (apps.length > 3 ? " 等应用" : "") +
-        " 的配置。"
-      : r.probe.state === "available"
-        ? " 已读配置中没有匹配项。"
-        : "");
+  $("state").textContent = t(title);
+  $("desc").textContent = [
+    t(note.trim()),
+    r.probe.state === "error" ? r.probe.code : null,
+    summarize(r),
+  ]
+    .filter(Boolean)
+    .join(" ");
   for (let a of r.suggestions) {
     let b = el("button", "", a);
     b.onclick = () => check(a);
     $("alts").append(b);
   }
   if (!r.suggestions.length)
-    $("alts").append(el("span", "label", "未找到可用的替代组合"));
+    $("alts").append(el("span", "label", t("未找到可用的替代组合")));
+  return r;
 }
 $("form").onsubmit = (e) => {
   e.preventDefault();
@@ -367,7 +459,7 @@ function render(reset = true) {
   const src = data.bindings.filter(
     (x) =>
       (!app || x.app === app) &&
-      ([x.shortcut, x.app, x.action, x.when]
+      ([x.shortcut, x.app, x.action, localizedAction(x), x.when]
         .join(" ")
         .toLowerCase()
         .includes(q) ||
@@ -379,7 +471,7 @@ function render(reset = true) {
             ))),
   );
   $("seg").replaceChildren();
-  ["全部", "全局", "应用内", "潜在冲突"].forEach((t, i) => {
+  [t("全部"), t("全局"), t("应用内"), t("潜在冲突")].forEach((t, i) => {
     const b = el("button", mode === i ? "sel" : "", t);
     b.append(el("span", "", src.filter(filter[i]).length));
     b.onclick = () => {
@@ -409,18 +501,18 @@ function render(reset = true) {
     let appName = el("div", "app");
     appName.append(icon, document.createTextNode(x.app));
     a.append(appName);
-    action.textContent = x.action.replace(/^Terminal\./, "");
-    if (x.when) action.append(el("div", "small", x.when));
+    action.textContent = localizedAction(x);
+    if (x.when) action.append(el("div", "small", condition(x)));
     s.append(
       el(
         "span",
         x.scope === "global" ? "tag" : "tag localtag",
-        x.scope === "global" ? "全局" : "应用内",
+        x.scope === "global" ? t("全局") : t("应用内"),
       ),
     );
     if (data.possibleConflicts.includes(x.shortcut))
-      action.append(" ", el("span", "tag risk", "潜在冲突"));
-    const b = el("button", "link", "检测");
+      action.append(" ", el("span", "tag risk", t("潜在冲突")));
+    const b = el("button", "link", t("检测"));
     go.append(b);
     tr.append(k, a, action, s, go);
     tr.onclick = () => {
@@ -434,14 +526,16 @@ function render(reset = true) {
       td = el(
         "td",
         "",
-        mode === 3 ? "未发现涉及全局快捷键的重复配置" : "没有符合条件的快捷键",
+        mode === 3
+          ? t("未发现涉及全局快捷键的重复配置")
+          : t("没有符合条件的快捷键"),
       );
     td.colSpan = 5;
-    td.style.cssText = "padding:42px;text-align:center;color:#656b77";
+    td.style.cssText = "padding:42px;text-align:center;color:var(--sub)";
     tr.append(td);
     $("rows").append(tr);
   }
-  $("count").textContent = "共 " + list.length + " 条记录";
+  $("count").textContent = t("共 {0} 条记录", list.length);
   $("page").textContent = page + 1 + " / " + total;
   $("prev").disabled = !page;
   $("next").disabled = page >= total - 1;
@@ -456,32 +550,48 @@ $("next").onclick = () => {
 };
 $("query").oninput = () => render();
 $("app").onchange = () => render();
+let scanTime;
 async function scan() {
   data = await api("scan");
-  let old = $("app").value;
-  $("app").replaceChildren(new Option("全部应用", ""));
-  let names = [...new Set(data.bindings.map((x) => x.app))];
-  for (let a of names) $("app").add(new Option(a, a));
+  scanTime = new Date();
+  showScan(true);
+}
+function showScan(reset) {
+  const old = $("app").value;
+  $("app").replaceChildren(new Option(t("全部应用"), ""));
+  const names = [...new Set(data.bindings.map((x) => x.app))];
+  for (const name of names) $("app").add(new Option(name, name));
   if (names.includes(old)) $("app").value = old;
-  $("status").textContent =
-    names.length +
-    " 个应用 · " +
-    new Date().toLocaleTimeString("zh-CN", { hour12: false }) +
-    " 更新";
+  $("status").textContent = t(
+    "{0} 个应用 · {1} 更新",
+    names.length,
+    scanTime.toLocaleTimeString(document.documentElement.lang, {
+      hour12: false,
+    }),
+  );
   $("foot").textContent =
-    "已读取 " +
-    (data.sources.join("、") || "0 个配置源") +
-    "。仅列出支持的配置项，跳过 " +
-    data.skipped +
-    " 条无法解析的组合。配置记录不等于运行时占用。 " +
-    data.warnings.join("；");
-  render();
+    t(
+      "已读取 {0} · 跳过 {1} 条。配置记录不等于运行时占用。",
+      data.sources.join(", ") || "—",
+      data.skipped,
+    ) +
+    (data.warnings.length
+      ? " " +
+        t("有 {0} 个配置源读取异常", data.warnings.length) +
+        " · " +
+        data.warnings
+          .map((x) =>
+            document.documentElement.lang === "zh-CN" ? x : x.split(" · ")[0],
+          )
+          .join(", ")
+      : "");
+  render(reset);
 }
 $("refresh").onclick = async () => {
   await scan();
   await check(current);
   await keyboard.refresh();
-  toast("已更新快捷键清单");
+  toast(t("已更新快捷键清单"));
 };
 $("save").onclick = () => {
   if (!data) return;
@@ -494,33 +604,39 @@ $("save").onclick = () => {
     "KeyScope-" + new Date().toISOString().slice(0, 10) + ".json";
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
-  toast("已导出完整清单，共 " + data.bindings.length + " 条");
+  toast(t("已导出完整清单，共 {0} 条", data.bindings.length));
 };
 function dialog(title, paragraphs) {
   $("modal").className = "";
   $("caption").textContent = title;
   $("inside").replaceChildren(...paragraphs.map((p) => el("p", "", p)));
-  $("modal").showModal();
+  if (!$("modal").open) $("modal").showModal();
 }
 $("help").onclick = () =>
-  dialog("如何理解检测结果", [
-    "点击输入框或键帽即可连续录入，按 Esc、点击其他区域或切换窗口可退出。看到「快捷键保护已开启」后再试全局快捷键。保护期间仅在当前前台窗口拦截组合键，按键记录不写入磁盘。系统保留键、其他拦截程序或高权限应用可能仍会生效。关闭标签页、锁屏等有风险的组合请用「手动输入」。",
-    "当前可注册表示 Windows 允许临时注册该组合。KeyScope 随即释放它。钩子、输入法、系统快捷键和应用内部逻辑仍可能拦截按键。检测不会识别占用进程。",
-    "清单读取已启用的 PowerToys 模块、Windows Terminal 和 VS Code、Cursor、Windsurf 的用户快捷键，以及手工配置。默认键位、连续和弦与未支持的控件不在清单内。",
-    "同一组合出现多条声明且至少一条为全局时，标记为潜在冲突。请结合应用的生效条件确认。替代组合已通过临时注册且未出现在清单中，仍可能与未读取的键位冲突。",
+  dialog(t("如何理解检测结果"), [
+    t(
+      "点输入框，等绿色保护提示后再按组合键。Esc 或失焦会结束录入。危险组合请手动输入。",
+    ),
+    t("可注册表示短暂注册成功后已释放。系统、输入法或应用仍可能处理按键。"),
+    t(
+      "清单只读取受支持的用户配置。多条声明中至少包含一条全局配置时，标为潜在冲突。",
+    ),
+    t("同名进程和配置只提供线索，无法确认占用者。"),
   ]);
 $("mcp").onclick = async () => {
   let config = JSON.stringify(await api("config"), null, 2);
-  dialog("接入 MCP", [
-    "在支持 stdio 的客户端中添加以下配置。已有 mcpServers 时，仅合并 keyscope 项。保持可执行文件路径不变。",
+  dialog(t("接入 MCP"), [
+    t(
+      "请将以下配置合并到支持 stdio 的客户端。已有 mcpServers 时只添加 keyscope 项。",
+    ),
   ]);
-  let b = el("button", "accent", "复制配置");
+  let b = el("button", "accent", t("复制配置"));
   b.onclick = async () => {
     try {
       await navigator.clipboard.writeText(config);
-      b.textContent = "已复制";
+      b.textContent = t("已复制");
     } catch {
-      b.textContent = "请手动复制";
+      b.textContent = t("请手动复制");
     }
   };
   $("inside").append(
@@ -529,7 +645,7 @@ $("mcp").onclick = async () => {
     el(
       "p",
       "",
-      "授权后，客户端可以查询已识别的快捷键及对应操作。无需保持此页面打开。",
+      t("客户端可查询快捷键、操作和相关进程的运行线索，无需打开此窗口。"),
     ),
   );
 };

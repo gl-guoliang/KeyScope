@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.0
+
+- Select English, Simplified Chinese, Traditional Chinese or Japanese in either interface.
+- Follow the system theme or choose light or dark. Both choices persist between launches.
+- Inspect global and in-app bindings, matching process names and before/after registration results.
+- Added structured evidence to the CLI and MCP shortcut checks. Custom bindings may specify a process basename.
+- Keep the selected modifier layer when an earlier check finishes late.
+
 ## 0.2.1
 
 - Added a 32-bit Windows x86 package alongside the x64 build.

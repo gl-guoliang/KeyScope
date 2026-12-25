@@ -138,7 +138,7 @@ fn run(token: String, rx: Receiver<Poll>) {
     let mut active = Active {
         hwnd: unsafe { GetForegroundWindow() },
         desktop: crate::desktop::handle() != 0,
-        marker: format!("KeyScope · 快捷键检测 [{token}]"),
+        marker: format!("KeyScope [{token}]"),
         refreshed: Instant::now(),
         keys: Chord::default(),
     };

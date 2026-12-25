@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-[下载 Windows 32 位版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x86.zip) · [下载 Windows 64 位版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x64.zip)
+[下载 Windows 32 位版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [下载 Windows 64 位版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip)
 
 检测 Windows 快捷键冲突的小工具。使用 Rust 编写，桌面窗口、本地浏览器界面、命令行和 5 个 MCP 工具共用同一个引擎。
 
@@ -12,7 +12,7 @@
 
 在 Windows「设置 → 系统 → 关于」中查看「系统类型」。32 位系统选 x86，64 位系统选 x64。
 
-解压整个文件夹。双击 `KeyScope.exe` 启动独立桌面窗口，双击 `KeyScope-Web.cmd` 在默认浏览器中打开。两种方式共用检测逻辑，也都提供中文界面。若压缩包内含 `WebView2Loader.dll`，请将它和同一版本的程序放在一起。程序未签名，通常无需管理员权限。
+解压整个文件夹。双击 `KeyScope.exe` 启动独立桌面窗口，双击 `KeyScope-Web.cmd` 在默认浏览器中打开。顶栏可选择简体中文、繁体中文、英文或日文，外观支持浅色、深色和跟随系统。桌面和浏览器共用偏好设置。若压缩包内含 `WebView2Loader.dll`，请将它和同一版本的程序放在一起。程序未签名，通常无需管理员权限。
 
 桌面模式使用 Win32 和 Microsoft Edge WebView2 Runtime。初始化失败时会尝试用浏览器打开。关闭桌面窗口会结束本次进程。浏览器模式在约 150 秒没有收到请求后退出。休眠标签页若提示连接断开，请重新启动。
 
@@ -21,9 +21,19 @@
 1. 点击输入框或上方键帽，看到绿色「快捷键保护已开启」后，直接按组合键。按住 Ctrl 可连续换主键，每次自动检测。按 Esc 或点击别处退出。点「手动输入」可输入或粘贴 `Ctrl+Shift+A`，回车确认。
 2. 查看注册状态和配置匹配。已占用表示 Windows 对注册请求返回 1409。当前可注册表示临时注册成功并已释放。可注册的键仍可能被窗口内部逻辑、输入法、系统功能或键盘钩子处理。其他系统错误将显示错误码。
 3. 在主页「快捷键占用图」选择修饰键。图中有 26 个字母、10 个数字和 12 个功能键。蓝点表示有配置声明。保留键不进行注册测试。让疑似应用退出，再点「重新检测并对比」。发生变化的键会高亮。对比以同一组修饰键最近一次完整检测为基准，切换修饰键或重新扫描会重置基准。
-4. 点击图中某个键，查看最多三个替代组合。有匹配项时点击「查看配置」，可核对应用、操作及生效条件。替代键通过当时的临时注册测试，且不在已读配置中。请在目标应用中确认后自行设置。
+4. 点击图中某个键，查看最多三个替代组合。点击「来源分析」可核对应用、操作及生效条件。替代键通过当时的临时注册测试，且不在已读配置中。请在目标应用中确认后自行设置。
 
 Windows 的 [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) 不返回占用进程。配置匹配只提供线索。程序不关闭应用，也不修改快捷键配置。多数无修饰键的单键只查配置，F12 等已知保留键跳过探测。标点按美式键位映射，不解析键盘布局和扫描码。支持 Ctrl、Alt、Shift、Win 与单个主键。
+
+## 来源分析
+
+系统提示已占用时，优先列出全局配置匹配且检测到同名进程的应用。应用内操作单独显示。逐个退出疑似应用，再点「重新检测此键」比较前后状态。同名进程和已保存的配置都只是线索。
+
+![来源分析示例](assets/sources.png)
+
+自定义配置可填 `process`，仅填写程序文件名。CLI 的 `check` 和 MCP 的 `check_shortcut` 在 `evidence.findings` 返回排查顺序，其中 `matchIndex` 对应 `matches` 从 0 开始的下标。
+
+[查看深色界面](assets/preview-dark.png)
 
 ## 录入时的保护范围
 
@@ -40,7 +50,7 @@ Windows 的 [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api
 
 ```json
 [
-  {"app":"截图软件","key":"Ctrl+Shift+A","action":"区域截图","global":true},
+  {"app":"截图软件","key":"Ctrl+Shift+A","action":"区域截图","global":true,"process":"Capture.exe"},
   {"app":"文本编辑器","key":"Ctrl+Shift+A","action":"选择段落","global":false}
 ]
 ```

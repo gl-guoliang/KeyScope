@@ -52,9 +52,17 @@ impl Scan {
             }
         }
     }
-    fn add(&mut self, app: &str, action: &str, key: Option<String>, global: bool, when: &str) {
+    fn add(
+        &mut self,
+        app: &str,
+        action: &str,
+        key: Option<String>,
+        global: bool,
+        when: &str,
+        source: &str,
+    ) {
         if let Some(key) = key {
-            let row = json!({"app":app,"action":action,"shortcut":key,"scope":if global{"global"}else{"local"},"when":when});
+            let row = json!({"app":app,"action":action,"shortcut":key,"scope":if global{"global"}else{"local"},"when":when,"source":source});
             self.rows.push(row)
         } else {
             self.skipped += 1
@@ -97,6 +105,7 @@ impl Scan {
                     } else {
                         ""
                     },
+                    "PowerToys",
                 )
             }
         } else if let Some(obj) = v.as_object() {
@@ -146,6 +155,7 @@ impl Scan {
                 .map(Vec::as_slice)
                 .unwrap_or(std::slice::from_ref(key));
             for s in keys {
+                let before = self.rows.len();
                 let a = if custom {
                     item["app"].as_str().unwrap_or(app)
                 } else {
@@ -157,7 +167,18 @@ impl Scan {
                     Key::parse(txt(s)).ok().and_then(Key::label),
                     custom && item["global"] == true,
                     txt(&item["when"]),
-                )
+                    app,
+                );
+                if custom
+                    && self.rows.len() > before
+                    && let Some(name) = item["process"].as_str()
+                    && name.len() <= 255
+                    && name.len() > 4
+                    && name.to_ascii_lowercase().ends_with(".exe")
+                    && !name.contains(['/', '\\', ':'])
+                {
+                    self.rows[before]["process"] = json!(name);
+                }
             }
         }
     }
@@ -211,6 +232,8 @@ impl Scan {
                 .then_with(|| txt(&a["action"]).cmp(txt(&b["action"])))
                 .then_with(|| txt(&a["scope"]).cmp(txt(&b["scope"])))
                 .then_with(|| txt(&a["when"]).cmp(txt(&b["when"])))
+                .then_with(|| txt(&a["source"]).cmp(txt(&b["source"])))
+                .then_with(|| txt(&a["process"]).cmp(txt(&b["process"])))
         });
         out.rows.dedup();
         out
@@ -279,14 +302,30 @@ impl Scan {
                 break;
             }
         }
+        let evidence = crate::evidence::analyze(&matches, &probe);
         Ok(
-            json!({"shortcut":key,"probe":probe,"matches":matches,"suggestions":suggestions,"warnings":self.notes,"skipped":self.skipped,"note":"探测成功后立即释放。注册结果不能识别占用进程。建议仅排除已读取配置和当前注册失败的组合。"}),
+            json!({"shortcut":key,"probe":probe,"matches":matches,"evidence":evidence,"suggestions":suggestions,"warnings":self.notes,"skipped":self.skipped,"note":"探测成功后立即释放。配置和同名进程仅供排查，无法确认占用者。"}),
         )
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn custom_process_is_optional_and_must_be_a_basename() {
+        let mut scan = Scan::default();
+        scan.bindings(
+            "KeyScope",
+            &json!([
+                {"key":"ctrl+k","app":"Tool","action":"Run","process":"Tool.exe"},
+                {"key":"ctrl+r","app":"Tool","action":"Test","process":"C:\\Tools\\Tool.exe"},
+                {"key":"ctrl+s","app":"Tool","action":"Short","process":".exe"}
+            ]),
+        );
+        assert_eq!(scan.rows[0]["process"], "Tool.exe");
+        assert!(scan.rows[1].get("process").is_none());
+        assert!(scan.rows[2].get("process").is_none());
+    }
     #[test]
     fn conflicts() {
         let mut s = Scan::default();

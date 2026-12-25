@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "keyscope"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "jsonc-parser",
  "serde_json",
