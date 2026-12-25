@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   universal:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 18
     env:
       MACOSX_DEPLOYMENT_TARGET: "14.0"
@@ -22,7 +22,7 @@ jobs:
           bundle="$RUNNER_TEMP/unpacked/KeyScope.app"
           codesign --verify --strict --deep "$bundle"
           lipo -archs "$bundle/Contents/MacOS/keyscope"
-          python3 tests/macos.py "$bundle/Contents/MacOS/keyscope"
+          python3 -u tests/macos.py "$bundle/Contents/MacOS/keyscope"
       - uses: actions/upload-artifact@v6
         with:
           name: KeyScope-macos-universal

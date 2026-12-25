@@ -1,5 +1,7 @@
 # Third-party notices
 
+The macOS app uses AppKit, WebKit, Foundation and Carbon supplied by macOS. WebView2 notices apply only to Windows builds.
+
 MSVC builds link the WebView2 loader statically. GNU builds ship Microsoft WebView2Loader.dll (1.0.2592.51). See WebView2-LICENSE.txt and WebView2-NOTICE.txt. The WebView2 Runtime is not bundled.
 
 ## itoa-1.0.19 (LICENSE-MIT)

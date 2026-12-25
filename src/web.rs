@@ -214,16 +214,27 @@ pub fn serve(mode: Mode) -> io::Result<()> {
             unsafe {
                 FreeConsole();
             }
-            let worker_url = url.clone();
-            let worker = std::thread::spawn(move || server(listener, base, host, true));
+            let _worker = std::thread::spawn(move || server(listener, base, host, true));
             match super::desktop::show(&url) {
                 Ok(()) => return Ok(()),
                 Err(err) => {
                     eprintln!("Desktop unavailable: {err}. Starting browser.");
-                    open(&worker_url);
-                    return worker
-                        .join()
-                        .unwrap_or_else(|_| Err(io::Error::other("Local UI exited")));
+                    #[cfg(windows)]
+                    {
+                        open(&url);
+                        return _worker
+                            .join()
+                            .unwrap_or_else(|_| Err(io::Error::other("Local UI exited")));
+                    }
+                    #[cfg(target_os = "macos")]
+                    {
+                        // Without the AppKit loop the worker cannot dispatch to the main
+                        // thread. Restart in browser mode so Carbon calls run there.
+                        use std::os::unix::process::CommandExt;
+                        return Err(std::process::Command::new(std::env::current_exe()?)
+                            .arg("web")
+                            .exec());
+                    }
                 }
             }
         }

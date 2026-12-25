@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
+[macOS 14 以降のユニバーサルベータ版](mac/README.md) · Apple Silicon と Intel に対応。アドホック署名のみで、Apple の公証は受けていません。以下は Windows v0.3.0 の説明です。
+
 [Windows 32 ビット版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [Windows 64 ビット版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip)
 
 Windows キーボードショートカットの競合を検出するツールです。Rust 製で、デスクトップウィンドウ、ローカルブラウザ UI、CLI、MCP ツールの 5 つが同じエンジンを共有します。

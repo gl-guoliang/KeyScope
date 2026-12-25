@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
+[macOS 14+ Universal Beta](mac/README.md) for Apple Silicon and Intel · Ad hoc signature, no Apple notarization. The Windows instructions below apply to v0.3.0.
+
 [![Windows checks](https://github.com/gl-guoliang/KeyScope/actions/workflows/ci.yml/badge.svg)](https://github.com/gl-guoliang/KeyScope/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/gl-guoliang/KeyScope)](https://github.com/gl-guoliang/KeyScope/releases/latest) [![Downloads](https://img.shields.io/github/downloads/gl-guoliang/KeyScope/total)](https://github.com/gl-guoliang/KeyScope/releases) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Find out why a Windows shortcut stopped working.** Check a key combination, inspect matching settings and running apps, then try a free alternative. Use the desktop window, browser, CLI or five MCP tools.

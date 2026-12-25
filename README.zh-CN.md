@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
+[macOS 14+ 通用测试版与使用说明](mac/README.md#中文使用说明) · 支持 Apple Silicon 和 Intel，使用临时签名，未经 Apple 公证。以下为 Windows v0.3.0 说明。
+
 [下载 Windows 32 位版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [下载 Windows 64 位版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip)
 
 检测 Windows 快捷键冲突的小工具。使用 Rust 编写，桌面窗口、本地浏览器界面、命令行和 5 个 MCP 工具共用同一个引擎。

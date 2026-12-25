@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
+[macOS 14+ 通用測試版與使用說明](mac/README.md#中文使用说明) · 支援 Apple Silicon 和 Intel，使用臨時簽章，未經 Apple 公證。以下為 Windows v0.3.0 說明。
+
 [下載 Windows 32 位元版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x86.zip) · [下載 Windows 64 位元版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.3.0/KeyScope-0.3.0-win-x64.zip)
 
 KeyScope 是用 Rust 開發的 Windows 快速鍵檢測工具。桌面視窗、瀏覽器介面、命令列與五個 MCP 工具共用相同的檢測邏輯。頂部工具列可選擇繁體中文、簡體中文、英文或日文，並可使用淺色、深色或系統主題。

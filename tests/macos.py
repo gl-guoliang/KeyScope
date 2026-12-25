@@ -1,5 +1,6 @@
 """Run against the unpacked universal app on a logged-in Mac."""
 
+import ctypes as ct
 import json
 import os
 import subprocess
@@ -7,6 +8,44 @@ import sys
 import tempfile
 import urllib.request
 from pathlib import Path
+
+
+def test_competing_registration(free, query):
+    # Keep the hotkey in a separate process from the CLI being tested.
+    class HotKeyID(ct.Structure):
+        _fields_ = [("signature", ct.c_uint32), ("id", ct.c_uint32)]
+
+    carbon = ct.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
+    carbon.GetApplicationEventTarget.restype = ct.c_void_p
+    carbon.RegisterEventHotKey.argtypes = [
+        ct.c_uint32,
+        ct.c_uint32,
+        HotKeyID,
+        ct.c_void_p,
+        ct.c_uint32,
+        ct.POINTER(ct.c_void_p),
+    ]
+    carbon.UnregisterEventHotKey.argtypes = [ct.c_void_p]
+    target = carbon.GetApplicationEventTarget()
+    for code, letter in enumerate("ASDFHGZXCV"):
+        chord = "Cmd+Ctrl+Shift+" + letter
+        if chord not in free:
+            continue
+        ref = ct.c_void_p()
+        status = carbon.RegisterEventHotKey(
+            code, 0x1300, HotKeyID(0x54537431, 1), target, 1, ct.byref(ref)
+        )
+        assert status == 0, status
+        try:
+            state = query("check", chord)["probe"]
+            assert state["state"] == "busy", state
+        finally:
+            assert carbon.UnregisterEventHotKey(ref) == 0
+        assert query("check", chord)["probe"]["state"] == "available"
+        print("Competing registration detected and released", chord)
+        return
+    raise AssertionError("No free test letter")
+
 
 exe = Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory() as home:
@@ -42,6 +81,7 @@ with tempfile.TemporaryDirectory() as home:
     assert free, layout["keys"][0]
     assert query("check", free[0])["probe"]["state"] == "available"
     print("Temporary registration and release OK", len(free))
+    test_competing_registration(free, query)
     requests = [
         dict(
             id=1,

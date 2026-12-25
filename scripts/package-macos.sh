@@ -42,7 +42,7 @@ cat > "$app/Contents/Info.plist" <<EOF
 EOF
 plutil -lint "$app/Contents/Info.plist"
 mkdir -p "$app/Contents/Resources/en.lproj"
-cp LICENSE THIRD-PARTY.md PRIVACY.md "$app/Contents/Resources/"
+cp LICENSE THIRD-PARTY.md PRIVACY.md mac/README.md "$app/Contents/Resources/"
 codesign --force --sign - "$app"
 codesign --verify --strict --deep "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$dist/KeyScope-$version-macos-universal.zip"

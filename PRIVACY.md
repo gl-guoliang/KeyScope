@@ -1,5 +1,13 @@
 # 本地数据与录入保护
 
+## macOS Beta
+
+macOS 版不安装键盘钩子，只读取当前窗口收到的录入事件。程序读取支持的系统快捷键和编辑器配置，临时注册成功后立即释放。自定义记录可通过进程名匹配运行中的应用。配置和外观文件位于 `~/Library/Application Support/KeyScope/`。桌面版使用临时 WKWebView 数据存储和随机本地端口。导出和 MCP 查询可能包含个人配置。
+
+The Mac app receives keystrokes only in the focused recorder. It reads supported system and editor bindings and briefly tests hotkey registration. Manual records can match a running application's executable name. Files in `~/Library/Application Support/KeyScope/` include optional bindings.json and appearance.txt. The app uses a nonpersistent WKWebView data store and a random loopback port. Exports and MCP queries may contain private configuration.
+
+## Windows
+
 - 桌面版和浏览器版共用 `%LOCALAPPDATA%\KeyScope\appearance.txt`，仅保存界面语言和主题。删除此文件会在下次启动时恢复自动选择。
 - 对匹配到配置的组合进行检测时，程序可能读取 Windows 进程快照，在内存中比对可执行文件名。检测结果仅包含相关配置对应的程序名和是否检测到同名进程。不会保存或返回完整进程清单。自定义配置中的 `process` 字段也会出现在配置导出及 MCP 查询中。
 

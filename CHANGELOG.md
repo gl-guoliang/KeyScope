@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.0-beta.1 · macOS
+
+- Added a universal macOS 14+ app with an AppKit window, WKWebView and native JSON save dialog.
+- Added Command and Option key support, symbolic shortcut detection, temporary registration checks and editor configuration scanning to the desktop, browser, CLI and MCP interfaces.
+- Added a macOS build and packaged app tests. Windows v0.3.0 remains the stable release.
+
 ## 0.3.0
 
 - Select English, Simplified Chinese, Traditional Chinese or Japanese in either interface.
