@@ -102,10 +102,14 @@ bool ks_running(const char *name) {
 - (void)webView:(WKWebView *)view didFinishNavigation:(WKNavigation *)navigation {
     if (!getenv("KEYSCOPE_UI_TEST")) return;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3*NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        [view evaluateJavaScript:@"document.querySelectorAll('.slot:not(:disabled)').length === 48 && document.querySelector('#combo').value === 'Cmd+Shift+A' && document.querySelector('#alts').childElementCount > 0 && document.querySelector('#local').className === 'local'"
+        [view evaluateJavaScript:@"[document.querySelectorAll('.slot:not(:disabled)').length,document.querySelector('#combo').value,document.querySelector('#alts').childElementCount,document.querySelector('#local').className]"
              completionHandler:^(id result, NSError *error) {
                 if (error) NSLog(@"%@", error);
-                exit([result boolValue] ? 0 : 1);
+                NSArray *ui = result;
+                NSLog(@"UI check (keys, combo, suggestions, connection): %@", ui);
+                BOOL ok = ui.count == 4 && [ui[0] intValue] == 48 &&
+                    [ui[1] isEqual:@"Cmd+Shift+A"] && [ui[2] intValue] > 0 && [ui[3] isEqual:@"local"];
+                exit(ok ? 0 : 1);
              }];
     });
 }

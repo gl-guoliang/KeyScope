@@ -11,7 +11,7 @@ for arch in aarch64 x86_64; do
 done
 exe="$app/Contents/MacOS/keyscope"
 lipo -create target/{aarch64,x86_64}-apple-darwin/release/keyscope -output "$exe"
-lipo -verify_arch arm64 x86_64 "$exe"
+lipo "$exe" -verify_arch arm64 x86_64
 icons=$(mktemp -d)/KeyScope.iconset
 mkdir -p "$icons"
 for size in 16 32 128 256 512; do

@@ -4,7 +4,11 @@ permissions:
   contents: read
 jobs:
   universal:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 18
     env:
       MACOSX_DEPLOYMENT_TARGET: "14.0"
@@ -25,6 +29,6 @@ jobs:
           python3 -u tests/macos.py "$bundle/Contents/MacOS/keyscope"
       - uses: actions/upload-artifact@v6
         with:
-          name: KeyScope-macos-universal
+          name: KeyScope-macos-universal-${{ matrix.runner }}
           path: dist/macos/*.zip
           if-no-files-found: error
