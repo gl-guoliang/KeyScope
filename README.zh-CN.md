@@ -1,19 +1,18 @@
 # KeyScope
 
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+
+[下载 Windows 32 位版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x86.zip) · [下载 Windows 64 位版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x64.zip)
+
 检测 Windows 快捷键冲突的小工具。使用 Rust 编写，桌面窗口、本地浏览器界面、命令行和 5 个 MCP 工具共用同一个引擎。
 
 ![交互式键盘占用图与注册结果](assets/preview.png)
 
-## 语言 / Language
+## 在 Windows 上运行
 
-- [English](README.md)
-- [简体中文](README.zh-CN.md)
-- [繁體中文](README.zh-TW.md)
-- [日本語](README.ja.md)
+在 Windows「设置 → 系统 → 关于」中查看「系统类型」。32 位系统选 x86，64 位系统选 x64。
 
-## 在 Windows x64 上运行
-
-解压整个文件夹。双击 `KeyScope.exe` 启动独立桌面窗口，双击 `KeyScope-Web.cmd` 在默认浏览器中打开。两种方式共用检测逻辑，也都提供中文界面。保留同目录的 `WebView2Loader.dll`。程序未签名，通常无需管理员权限。
+解压整个文件夹。双击 `KeyScope.exe` 启动独立桌面窗口，双击 `KeyScope-Web.cmd` 在默认浏览器中打开。两种方式共用检测逻辑，也都提供中文界面。若压缩包内含 `WebView2Loader.dll`，请将它和同一版本的程序放在一起。程序未签名，通常无需管理员权限。
 
 桌面模式使用 Win32 和 Microsoft Edge WebView2 Runtime。初始化失败时会尝试用浏览器打开。关闭桌面窗口会结束本次进程。浏览器模式在约 150 秒没有收到请求后退出。休眠标签页若提示连接断开，请重新启动。
 
@@ -70,9 +69,15 @@ MCP 使用独立的标准输入输出进程，无需先打开界面。网页仅�
 
 更多隐私细节见 [PRIVACY.md](PRIVACY.md)。
 
-## 语言 / Language
+## 从源码构建 32 位版
 
-- [English](README.md)
-- [简体中文](README.zh-CN.md)
-- [繁體中文](README.zh-TW.md)
-- [日本語](README.ja.md)
+在 64 位 Windows 上使用 Rust MSVC 工具链和 Python 3.11 或更高版本。
+
+~~~powershell
+rustup target add i686-pc-windows-msvc
+cargo test --locked --target i686-pc-windows-msvc
+cargo build --locked --release --target i686-pc-windows-msvc
+python scripts/package.py target/i686-pc-windows-msvc/release dist-x86 --arch x86
+~~~
+
+编译 64 位版时将目标改为 `x86_64-pc-windows-msvc`，使用单独的输出目录和 `--arch x64`。

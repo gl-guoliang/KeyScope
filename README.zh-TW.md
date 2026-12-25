@@ -1,66 +1,55 @@
 # KeyScope
 
-检测 Windows 快捷键冲突的小工具。使用 Rust 编写，桌面窗口、本地浏览器界面、命令行和 5 个 MCP 工具共用同一个引擎。
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-![交互式键盘占用图与注册结果（示例配置）](assets/preview.png)
+[下載 Windows 32 位元版（x86）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x86.zip) · [下載 Windows 64 位元版（x64）](https://github.com/gl-guoliang/KeyScope/releases/download/v0.2.1/KeyScope-0.2.1-win-x64.zip)
 
-## 功能特点
+KeyScope 是用 Rust 開發的 Windows 快速鍵檢測工具。桌面視窗、瀏覽器介面、命令列與五個 MCP 工具共用相同的檢測邏輯。操作介面目前為簡體中文。
 
-- **48 键占用图**：切换 Ctrl、Shift、Alt、Win，一次查看各键的注册状态。
-- **对比再检测**：退出疑似占用的应用后，在同一组修饰键下重新检测，变化的键会高亮。
-- **替代组合建议**：基于检测通过的组合，给出最多 3 个替代键。
-- **配置读取**：读取 PowerToys、Windows Terminal、VS Code、Cursor、Windsurf 的用户配置和可选的手工登记项。
-- **5 个 MCP 工具**：check_shortcut、probe_layout、suggest_shortcuts、list_shortcuts、find_conflicts。走 stdio，无需打开界面。
-- **隐私优先**：界面仅在 127.0.0.1 随机端口提供，资源内置。没有遥测和上传接口。
+![快速鍵佔用圖與測試結果](assets/preview.png)
 
-## 在 Windows x64 上运行
+## 選擇版本
 
-解压整个压缩包。双击 **KeyScope.exe** 打开桌面窗口，双击 **KeyScope-Web.cmd** 在浏览器中打开。GNU 构建请把 WebView2Loader.dll 放在可执行文件旁边。桌面版使用 Microsoft Edge WebView2 Runtime，初始化失败时自动回退到浏览器。此构建未签名。
+在「設定 → 系統 → 關於」查看「系統類型」。32 位元 Windows 請下載 x86，64 位元 Windows 請下載 x64。解壓縮整個資料夾，按兩下 **KeyScope.exe** 開啟桌面視窗，或執行 **KeyScope-Web.cmd** 使用預設瀏覽器。
 
-1. 点击大键帽或快捷键输入框。看到绿色保护提示后再测试全局快捷键。按 Esc 退出。影响较大的组合请用手动输入。
-2. 在占用图上点击修饰键和按键。绿色表示注册成功，橙色表示重复注册，灰色表示保留键或无法判定。蓝点表示有配置声明。
-3. 自行退出疑似应用后，在同一组修饰键下执行对比。选择替代组合或查看匹配的配置条目。
+桌面版使用 Microsoft Edge WebView2 Runtime。若初始化失敗，程式會嘗試開啟瀏覽器。若壓縮檔內含 WebView2Loader.dll，請將它與同版本的執行檔放在一起。此版本未經數位簽章。
 
-探测成功后立即释放。仅凭注册无法确定占用进程，也无法排除键盘钩子、输入法和应用内处理。配置匹配可能在应用未运行时存在。界面按需重新扫描设置。支持的配置源和示例见各语言 README。
+## 排查快速鍵衝突
 
-## 命令行与 MCP
+1. 點選鍵帽或輸入框，等綠色保護提示出現後再按組合鍵。按 Esc 離開。可能鎖定螢幕或關閉視窗的組合請手動輸入。
+2. 切換 Ctrl、Shift、Alt 或 Win，檢視 48 個按鍵的狀態。綠色表示目前可註冊，橘色表示已佔用，灰色代表系統保留或無法判定。藍點表示在設定檔中找到對應項目。
+3. 關閉疑似佔用快速鍵的應用程式，保留相同的修飾鍵並按「重新检测并对比」。檢查有變化的按鍵，或選用最多三組替代建議。
 
-```powershell
+程式會立即釋放成功註冊的快速鍵。Windows 的註冊結果無法指出是哪個處理程序佔用了快速鍵。輸入法、鍵盤攔截程式和應用程式內部仍可能處理這些按鍵。
+
+KeyScope 會讀取 PowerToys、Windows Terminal、VS Code、Cursor、Windsurf 的部分使用者設定及自訂項目。即使程式未執行，設定仍可能存在。檢測不會改寫設定，也不會記錄按鍵歷程。介面僅使用本機 127.0.0.1 的隨機連接埠。
+
+## 命令列與 MCP
+
+~~~powershell
 .\KeyScope.exe web
 .\KeyScope.exe check Ctrl+Shift+A
 .\KeyScope.exe map Ctrl+Shift
 .\KeyScope.exe conflicts
 .\KeyScope.exe suggest Ctrl+Shift+A
 .\KeyScope.exe scan
-```
+~~~
 
-5 个查询命令返回 JSON。MCP 请点击界面上的 **接入 MCP** 复制本地 stdio 配置。可执行文件只接受一个参数 **mcp**。客户端可调用 check_shortcut、probe_layout、suggest_shortcuts、list_shortcuts、find_conflicts，无需打开图形界面。
+五個查詢指令會傳回 JSON。按「接入 MCP」複製 stdio 設定，在用戶端以 `mcp` 參數啟動執行檔，即可使用 check_shortcut、probe_layout、suggest_shortcuts、list_shortcuts 和 find_conflicts，無須保持視窗開啟。
 
-## 构建与测试
+## 建置與測試
 
-使用 Windows x64 和 MSVC 工具链的 stable Rust。src 内的界面资源在编译时嵌入。测试会临时注册并释放快捷键，并使用隔离的配置样例。
+在 64 位元 Windows 使用 Rust MSVC 工具鏈與 Python 3.11 以上版本建置 32 位元版。
 
-```powershell
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-cargo build --locked --release
-python scripts/package.py target/release dist
-```
+~~~powershell
+rustup target add i686-pc-windows-msvc
+cargo test --locked --target i686-pc-windows-msvc
+cargo build --locked --release --target i686-pc-windows-msvc
+python scripts/package.py target/i686-pc-windows-msvc/release dist-x86 --arch x86
+~~~
 
-可选的打包步骤需要 Python 3.11+ 和一个空的目标文件夹。GNU 工具链请把锁定版本 webview2-com-sys 中的 x64 WebView2Loader.dll 放入 PATH，并在打包前放在可执行文件旁。UI 回归测试需要 Python Playwright 和 Edge，请在交互式 Windows 桌面上运行：
+若要建置 64 位元版，請將目標改為 `x86_64-pc-windows-msvc`，使用另一個輸出資料夾及 `--arch x64`。使用 GNU 工具鏈時，請選用相同架構的 WebView2Loader.dll。
 
-```powershell
-python -X utf8 tests/ui.py dist/KeyScope.exe
-```
+## 授權
 
-## 语言 / Language
-
-- [English](README.md)
-- [简体中文](README.zh-CN.md)
-- [繁體中文](README.zh-TW.md)
-- [日本語](README.ja.md)
-
-## 许可证
-
-[MIT](LICENSE)。依赖与 WebView2 SDK 条款见 [third-party notices](THIRD-PARTY.md)。
+採用 [MIT 授權條款](LICENSE)。相依套件與 WebView2 SDK 的授權資訊請見[第三方聲明](THIRD-PARTY.md)。
